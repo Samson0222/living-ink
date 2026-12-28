@@ -7,8 +7,16 @@
 //   inkCode.lines("code", "js")                only the drawn lines, to put in a <code>
 //   inkCode.copy(button, "words")              copies, and the button says so
 (() => {
-  const words = "as async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new null of return static super switch this throw true false try typeof undefined var void while yield";
-  const js = [["c", /\/\/[^\n]*|\/\*[^]*?\*\//], ["s", /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/], ["k", new RegExp(`\\b(?:${words.replaceAll(" ", "|")})\\b`)]];
+  const words = "as async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield";
+  const js = [
+    ["c", /\/\/[^\n]*|\/\*[^]*?\*\//],
+    ["s", /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/],
+    ["k", new RegExp(`\\b(?:${words.replaceAll(" ", "|")})\\b`)],
+    ["n", /\b(?:null|undefined|true|false|\d+(?:\.\d+)?)\b/],
+    ["f", /<\/?[A-Z][\w]*|\b[A-Za-z_$][\w$]*(?=\s*\()/],
+    ["o", /=>|===|!==|<=|>=|&&|\|\||=/],
+    ["v", /\b[a-z_$][\w$]*(?=\s*:)/],
+  ];
   const rules = {
     js, ts: js, javascript: js, typescript: js,
     css: [["c", /\/\*[^]*?\*\//], ["s", /"[^"\n]*"|'[^'\n]*'/], ["k", /@[\w-]+|--[\w-]+(?=\s*:)|[\w-]+(?=\s*:\s)/]],
@@ -74,10 +82,88 @@
     button.className = "button secondary icon";
     button.setAttribute("aria-label", "Copy the code");
     button.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-copy"/></svg>';
-    button.addEventListener("click", () => copy(button, lang === "diff" ? code.textContent.split("\n").filter((one) => !one.startsWith("-")).map((one) => one.replace(/^[+ ]/, "")).join("\n") : code.textContent));
-    if (title) { const head = document.createElement("figcaption"); head.textContent = title; box.prepend(head); }
+    const textOf = () => {
+      const pinned = [...code.querySelectorAll(".line[data-pinned]")];
+      if (pinned.length) return pinned.map((one) => one.textContent).join("\n");
+      return lang === "diff" ? code.textContent.split("\n").filter((one) => !one.startsWith("-")).map((one) => one.replace(/^[+ ]/, "")).join("\n") : code.textContent;
+    };
+    box.getCode = textOf;
+    button.addEventListener("click", () => copy(button, textOf()));
+    if ("pin" in box.dataset) {
+      code.addEventListener("click", (event) => {
+        const line = event.target.closest(".line");
+        if (!line) return;
+        line.toggleAttribute("data-pinned");
+        const n = code.querySelectorAll(".line[data-pinned]").length;
+        const label = n ? `Copy ${n} ${n === 1 ? "line" : "lines"}` : "Copy the code";
+        button.dataset.was = label;
+        button.setAttribute("aria-label", label);
+        box.dispatchEvent(new CustomEvent("pinchange", { bubbles: true, detail: { count: n } }));
+      });
+    }
+    if (title && !box.closest(".listing-tabs")) { const head = document.createElement("figcaption"); head.textContent = title; box.prepend(head); }
     if (!title && !text.includes("\n")) box.dataset.short = ""; // on a single line the button stands in the middle
     box.append(button);
   }
+  function tabs(wrap) {
+    const panels = [...wrap.querySelectorAll(":scope > figure.listing")];
+    if (panels.length < 2) return;
+    const bar = document.createElement("div");
+    bar.className = "listing-tabs-bar";
+    const nav = document.createElement("div");
+    nav.className = "listing-tabs-nav";
+    nav.setAttribute("role", "tablist");
+    const pill = document.createElement("span");
+    pill.className = "listing-tabs-pill";
+    pill.setAttribute("aria-hidden", "true");
+    nav.append(pill);
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "button light icon";
+    copyBtn.setAttribute("aria-label", "Copy the code");
+    copyBtn.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-copy"/></svg>';
+    bar.append(nav, copyBtn);
+    wrap.prepend(bar);
+
+    let current = 0;
+    const buttons = panels.map((panel, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(i === 0));
+      btn.tabIndex = i === 0 ? 0 : -1;
+      btn.textContent = panel.dataset.title || panel.dataset.lang || `Tab ${i + 1}`;
+      nav.append(btn);
+      return btn;
+    });
+    const place = () => {
+      const btn = buttons[current];
+      pill.style.width = `${btn.offsetWidth}px`;
+      pill.style.translate = `${btn.offsetLeft}px 0`;
+    };
+    const show = (i) => {
+      current = (i + panels.length) % panels.length;
+      panels.forEach((panel, k) => { panel.hidden = k !== current; });
+      buttons.forEach((btn, k) => { btn.setAttribute("aria-selected", String(k === current)); btn.tabIndex = k === current ? 0 : -1; });
+      place();
+    };
+    buttons.forEach((btn, i) => {
+      btn.addEventListener("click", () => show(i));
+      btn.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight") { event.preventDefault(); show(i + 1); buttons[current].focus(); }
+        else if (event.key === "ArrowLeft") { event.preventDefault(); show(i - 1); buttons[current].focus(); }
+      });
+    });
+    copyBtn.addEventListener("click", () => copy(copyBtn, panels[current].getCode?.() ?? panels[current].querySelector("code")?.textContent ?? ""));
+    wrap.addEventListener("pinchange", ({ detail }) => {
+      const label = detail.count ? `Copy ${detail.count} ${detail.count === 1 ? "line" : "lines"}` : "Copy the code";
+      copyBtn.dataset.was = label;
+      copyBtn.setAttribute("aria-label", label);
+    });
+    new ResizeObserver(place).observe(nav);
+    show(0);
+    requestAnimationFrame(place);
+  }
+  window.inkReady(".listing-tabs", tabs);
   window.inkCode = Object.assign(window.inkReady(".listing", set), { lines, copy, make(text, { lang = "", title = "", ...more } = {}) { const box = document.createElement("figure"); box.className = "listing"; Object.assign(box.dataset, { lang, ...(title && { title }), ...more }); box.innerHTML = "<pre><code></code></pre>"; box.querySelector("code").textContent = text; window.inkCode(box); return box; } });
 })();

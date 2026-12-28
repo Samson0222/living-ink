@@ -14,9 +14,9 @@
 
   function set(zone) {
     const input = zone.querySelector('input[type="file"]');
-    const field = zone.closest(".field") ?? zone.parentElement;
+    const mode = zone.dataset.upload || "";
     const list = document.createElement("ul");
-    list.className = "files";
+    list.className = mode === "chip" ? "files file-chips" : mode ? `files ${mode}` : "files";
     list.hidden = true;
     const said = document.createElement("p");
     said.className = "visually-hidden";
@@ -32,8 +32,21 @@
 
     function row(file) {
       const item = document.createElement("li");
-      item.innerHTML = `<span class="file-ink">${icon(pictureOf(file))}</span><span class="file-name"></span><span class="file-note"></span><span class="file-tools"><button type="button" class="button secondary icon">${icon("close").replace(' class="glyph"', "").replace(" data-play", "")}</button></span>`;
-      const [tile, name, note, tools] = item.children;
+      const closeBtn = `<button type="button" class="button secondary icon">${icon("close").replace(' class="glyph"', "").replace(" data-play", "")}</button>`;
+      const ext = (file.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase();
+      if (mode === "ticks") {
+        item.innerHTML = `<span class="file-badge" data-ext="${ext}">${ext}</span><div class="file-meta"><span class="file-name"></span><span class="file-note"></span></div><span class="file-tools">${closeBtn}</span><div class="file-meter-row"><span class="file-meter" aria-hidden="true">${"<i></i>".repeat(44)}</span><span class="file-pct">0%</span></div>`;
+      } else if (mode === "chip") {
+        item.innerHTML = `<span class="file-chip-icon">${icon(pictureOf(file))}</span><span class="file-name"></span><span class="file-note"></span><span class="file-tools">${closeBtn}</span>`;
+      } else {
+        item.innerHTML = `<span class="file-ink">${icon(pictureOf(file))}</span><span class="file-name"></span><span class="file-note"></span><span class="file-tools">${closeBtn}</span>`;
+      }
+      const tile = item.querySelector(".file-ink, .file-badge, .file-chip-icon");
+      const name = item.querySelector(".file-name");
+      const note = item.querySelector(".file-note");
+      const tools = item.querySelector(".file-tools");
+      const meter = item.querySelector(".file-meter");
+      const pct = item.querySelector(".file-pct");
       name.textContent = file.name;
       name.dataset.tipCut = "";
       note.textContent = size(file.size);
@@ -42,7 +55,7 @@
       list.append(item);
       list.hidden = false;
       if (!calm.matches) item.animate([{ height: 0, opacity: 0, paddingBlock: 0 }, { height: `${item.offsetHeight}px`, opacity: 1 }], { duration: 240, easing: "ease-out" });
-      return { item, tile, note, tools, remove };
+      return { item, tile, note, tools, meter, pct, ext, remove };
     }
     function drop(part, after) {
       const next = part.item.nextElementSibling ?? part.item.previousElementSibling;
@@ -65,13 +78,22 @@
       if (!input.send) return;
       entry.stop = new AbortController();
       part.item.dataset.state = "sending";
-      part.tile.innerHTML = icon(pictureOf(file));
+      if (mode === "ticks") part.tile.textContent = part.ext;
+      else part.tile.innerHTML = icon(pictureOf(file));
       part.tools.querySelector("[data-again]")?.remove();
       const progress = (share) => {
         if (part.item.dataset.state !== "sending") return;
         const percent = Math.round(Math.max(0, Math.min(1, share)) * 100);
         part.tile.style.setProperty("--full", percent);
-        part.note.textContent = `${size(file.size)}, ${percent}%`;
+        part.item.style.setProperty("--full", percent);
+        if (part.meter) {
+          const lit = Math.round((percent / 100) * part.meter.children.length);
+          [...part.meter.children].forEach((bar, i) => bar.toggleAttribute("data-on", i < lit));
+          if (part.pct) part.pct.textContent = `${percent}%`;
+          part.note.textContent = `${size(Math.round(file.size * percent / 100))} of ${size(file.size)} · uploading`;
+        } else {
+          part.note.textContent = `${percent}% · ${size(file.size)}`;
+        }
       };
       progress(0);
       try {
@@ -79,8 +101,16 @@
         if (entry.stop.signal.aborted) return;
         progress(1);
         part.item.dataset.state = "done";
-        part.tile.innerHTML = icon("check");
-        part.note.textContent = `${size(file.size)}, uploaded`;
+        if (mode === "ticks") {
+          part.tile.textContent = part.ext;
+          part.note.textContent = `${size(file.size)} · complete`;
+        } else if (mode === "chip") {
+          part.tile.innerHTML = icon("check");
+          part.note.textContent = size(file.size);
+        } else {
+          part.tile.innerHTML = icon("check");
+          part.note.textContent = `${size(file.size)}, uploaded`;
+        }
         said.textContent = `${file.name} uploaded`;
       } catch (error) {
         if (entry.stop.signal.aborted) return;

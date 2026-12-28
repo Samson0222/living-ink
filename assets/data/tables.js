@@ -36,7 +36,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const words = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
   const long = (table) => "long" in (table?.dataset ?? {});
-  const rowsOf = (table) => [...table.tBodies[0].rows];
+  const rowsOf = (table) => [...table.tBodies[0].rows].filter((row) => !row.classList.contains("sub-row"));
   const boxes = (table) => [...table.querySelectorAll("tbody tr:not([hidden]) [data-row-select]")]; // rows that pass the filters, on every page
   const here = (all) => all.filter((box) => !("away" in box.closest("tr").dataset)); // those on this page
   const inSight = (row) => !row.hidden && !("away" in row.dataset);
@@ -84,7 +84,15 @@
     if (first || Number(nav.dataset.total) !== rows.length) { nav.dataset.total = rows.length; nav.update({ total: rows.length, page: first ? 1 : Number(rows.length ? table.dataset.page ?? nav.dataset.page : nav.dataset.page) }); }
     if (rows.length) delete table.dataset.page; // only where it starts
     const start = (Number(nav.dataset.page) - 1) * per;
-    rows.forEach((row, i) => row.toggleAttribute("data-away", i < start || i >= start + per));
+    rows.forEach((row, i) => {
+      const away = i < start || i >= start + per;
+      row.toggleAttribute("data-away", away);
+      if (away && row._sub) {
+        row._sub.hidden = true;
+        row.removeAttribute("data-open");
+        row.querySelector(".row-toggle")?.setAttribute("aria-expanded", "false");
+      }
+    });
   }
 
   /* ---------- Sorting ---------- */
@@ -116,7 +124,10 @@
     const head = table.tHead.querySelector('[data-sort]:is([aria-sort="ascending"], [aria-sort="descending"])');
     if (!head) return;
     const rows = ordered(head, head.getAttribute("aria-sort") === "ascending");
-    if (rows.some((row, i) => row !== table.tBodies[0].rows[i])) table.tBodies[0].append(...rows);
+    if (rows.some((row, i) => row !== rowsOf(table)[i])) {
+      table.tBodies[0].append(...rows);
+      for (const row of rows) if (row._sub) row.after(row._sub);
+    }
   }
   function sort(head) {
     const table = head.closest("table");
@@ -128,6 +139,7 @@
     const rows = ordered(head, up);
     const before = new Map(rows.filter(inSight).map((row) => [row, row.offsetTop]));
     table.tBodies[0].append(...rows);
+    for (const row of rows) if (row._sub) row.after(row._sub);
     paginate(table, true);
     if (table.dataset.selectable !== undefined) update(table, false);
     settle(rows, before, 360);
@@ -228,6 +240,11 @@
     const before = new Map(slides ? rows.filter(inSight).map((row) => [row, row.offsetTop]) : []);
     for (const row of rows) {
       row.hidden = !fit.has(row);
+      if (row.hidden && row._sub) {
+        row._sub.hidden = true;
+        row.removeAttribute("data-open");
+        row.querySelector(".row-toggle")?.setAttribute("aria-expanded", "false");
+      }
       const box = row.querySelector("[data-row-select]");
       if (row.hidden && box) box.checked = false; // never act on a row people cannot see
       if (row.hidden) row.removeAttribute("data-picked");
@@ -542,8 +559,38 @@
     watch.observe(wrap.querySelector("table")); // it also speaks once at the start, when all is laid out
   }
 
+  let subIds = 0;
+  function expandable(row) {
+    if (row._sub || row.dataset.subReady) return;
+    const sub = row.nextElementSibling?.classList.contains("sub-row") ? row.nextElementSibling : null;
+    if (!sub) return;
+    row.dataset.subReady = "true";
+    row._sub = sub;
+    const startOpen = row.dataset.sub === "open";
+    row.toggleAttribute("data-open", startOpen);
+    sub.hidden = !startOpen;
+    sub.id ||= `sub-row-${++subIds}`;
+    const cell = row.querySelector("th, td");
+    if (!cell) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "row-toggle";
+    btn.setAttribute("aria-expanded", String(startOpen));
+    btn.setAttribute("aria-controls", sub.id);
+    btn.setAttribute("aria-label", `Toggle details for ${cell.textContent.trim()}`);
+    btn.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-chevron-right"/></svg>';
+    btn.addEventListener("click", () => {
+      const open = sub.hidden;
+      sub.hidden = !open;
+      row.toggleAttribute("data-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    cell.prepend(btn);
+  }
+
   function prepare(root) {
     for (const wrap of root.querySelectorAll(".table-wrap:not(.railed)")) if (wrap.querySelector("table")) rail(wrap);
+    root.querySelectorAll("tr[data-sub]").forEach(expandable);
     root.querySelectorAll("table[data-per]").forEach(paged);
     root.querySelectorAll("th[data-sort]").forEach(sortable);
     root.querySelectorAll("table:not([data-long]) th[data-filter]").forEach(headFilter);

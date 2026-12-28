@@ -3283,6 +3283,91 @@ test("asking for access", async (page) => {
   await page.locator("[data-ask] .button").first().click();
   await page.locator("[data-asked]").waitFor({ timeout: 5000 });
 }, { page: "no-access" });
+test("error summary: lists problems with icons, jumps to field and clears live", async (page) => {
+  await see(page, "#error-summary");
+  await page.locator("#summary-form button[type=submit]").click();
+  await page.locator("#summary-form .form-errors li a").first().waitFor();
+  same(await page.locator("#summary-form .form-errors li").count(), 3, "three problems");
+  await page.locator("#summary-form .form-errors li a").first().click();
+  same(await focused(page), "sum-tool", "jumped to first field");
+  await page.fill("#sum-tool", "Belt sander");
+  await until(page, "fixed problem leaves summary", () => document.querySelectorAll("#summary-form .form-errors li").length === 2);
+}, { page: "inputs" });
+test("upload variants: ticks and chip render and complete", async (page) => {
+  await see(page, "#upload-tiles");
+  await page.locator("#sample-ticks").click();
+  await page.locator(".files.ticks .file-meter i").first().waitFor();
+  await page.locator("#sample-chip").click();
+  await page.locator(".files.file-chips li").first().waitFor();
+}, { page: "inputs" });
+test("autocomplete combobox: filters and picks", async (page) => {
+  await see(page, "#maker");
+  await page.click("#maker");
+  await page.keyboard.type("Mak");
+  await page.locator('.combo [role="option"]:visible').first().click();
+  same(await page.inputValue("#maker"), "Makita");
+}, { page: "selection" });
+test("quick feedback: No opens follow-up and submits", async (page) => {
+  await see(page, "#helpful");
+  await page.locator('#helpful [data-vote="no"]').click();
+  await page.locator("#helpful [data-followup]").waitFor({ state: "visible" });
+  await page.fill("#helpful-why", "Add belt size");
+  await page.locator('#helpful [data-followup] button[type=submit]').click();
+  await page.locator("#helpful .helpful-thanks").waitFor({ state: "visible" });
+}, { page: "selection" });
+test("table expandable sub-row toggles", async (page) => {
+  await see(page, "#table tr[data-sub]");
+  const btn = page.locator("#table .row-toggle").first();
+  same(await btn.getAttribute("aria-expanded"), "true");
+  await btn.click();
+  same(await btn.getAttribute("aria-expanded"), "false");
+  await btn.click();
+  same(await btn.getAttribute("aria-expanded"), "true");
+}, { page: "data" });
+test("bottom bar: switches active tab and panel", async (page) => {
+  await see(page, "#bottom-bar");
+  await page.locator('#bottom-bar .bottom-bar button[aria-controls="bar-loans"]').click();
+  same(await page.locator("#bar-loans").isVisible(), true);
+  same(await page.locator("#bar-home").isVisible(), false);
+}, { page: "navigation" });
+test("code block tabs and line pinning", async (page) => {
+  await see(page, ".listing-tabs");
+  const tabs = page.locator('.listing-tabs [role="tab"]');
+  await tabs.nth(1).click();
+  same(await tabs.nth(1).getAttribute("aria-selected"), "true");
+  await page.locator(".listing-tabs figure:not([hidden]) .line").first().click();
+  same(await page.locator(".listing-tabs figure:not([hidden]) .line[data-pinned]").count(), 1);
+}, { page: "data" });
+test("pipeline: advances stages and resets", async (page) => {
+  await see(page, "#pipeline");
+  await page.locator('[data-pipe-advance="pipe-chevrons"]').click();
+  same(await page.locator('#pipe-chevrons li[data-state="run"]').textContent(), "Ship");
+  await page.locator('[data-pipe-reset="pipe-chevrons"]').click();
+  same(await page.locator('#pipe-chevrons li[data-state="run"]').textContent(), "Build");
+}, { page: "states" });
+test("bubble chat: sends a message and receives a reply", async (page) => {
+  await see(page, "#bubbles");
+  await page.fill("#desk-bubbles .bubbles-form input", "Thanks!");
+  await page.locator("#desk-bubbles .bubbles-form button[type=submit]").click();
+  await until(page, "reply arrived", () => document.querySelectorAll("#desk-bubbles .bubble-row:not([data-typing])").length >= 4);
+}, { page: "people" });
+test("agent card: switches tools, pauses and advances", async (page) => {
+  await see(page, "#agent-card");
+  await page.locator("#coding-agent-card .ag-tool-pills button").nth(2).click();
+  same(await page.locator("#coding-agent-card .ag-tool-pills button").nth(2).getAttribute("aria-pressed"), "true");
+  await page.locator("#coding-agent-card [data-pause]").click();
+  same(await page.locator("#coding-agent-card").evaluate((el) => el.hasAttribute("data-paused")), true);
+  await page.locator("#coding-agent-card [data-next]").click();
+  same(await page.locator('#coding-agent-card .ag-steps li[data-state="done"]').count(), 3);
+}, { page: "ai" });
+test("website pricing toggle and dismissible announcement", async (page) => {
+  await see(page, "#pricing");
+  await page.locator('#billing-toggle [data-period="year"]').click();
+  same(await page.locator("#pricing .tier[data-featured] .tier-price strong").textContent(), "RM 20");
+  await see(page, "#announcement");
+  await page.locator("#announcement [data-close]").click();
+  await until(page, "announcement removed", () => !document.querySelector("#announcement .announcement"));
+}, { page: "website" });
 const screens = ["screen-desk", "screen-project", "screen-record", "screen-home", "screen-borrow", "screen-account"];
 const groups = ["foundations", "icons", "actions", "inputs", "selection", "navigation", "data", "planning", "people", "ai", "feedback", "overlays", "states", "website"];
 for (const file of ["index", ...groups, ...screens, "sign-in", "not-found", "no-access"]) for (const scheme of ["light", "dark"]) {

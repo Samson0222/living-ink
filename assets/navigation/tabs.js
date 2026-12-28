@@ -66,6 +66,29 @@
   }
 
   document.addEventListener("click", (event) => {
+    const barItem = event.target.closest?.(".bottom-bar > :is(a, button)");
+    if (barItem && !barItem.disabled) {
+      const bar = barItem.parentElement;
+      const items = [...bar.querySelectorAll(":scope > :is(a, button)")];
+      const targetId = barItem.getAttribute("aria-controls") || barItem.dataset.barTarget || "";
+      if (barItem.matches("a") && (targetId || barItem.getAttribute("href")?.startsWith("#"))) event.preventDefault();
+      for (const other of items) {
+        const active = other === barItem;
+        if (other.matches("a")) {
+          if (active) other.setAttribute("aria-current", "page");
+          else other.removeAttribute("aria-current");
+        } else {
+          other.setAttribute("aria-pressed", String(active));
+        }
+        const ctrl = other.getAttribute("aria-controls") || other.dataset.barTarget;
+        if (ctrl) {
+          const panel = document.getElementById(ctrl);
+          if (panel) panel.hidden = !active;
+        }
+      }
+      bar.dispatchEvent(new CustomEvent("barselect", { bubbles: true, detail: { item: barItem, target: targetId } }));
+      return;
+    }
     const button = event.target.closest?.(".filter > button, .tabs > [role='tab']");
     if (!button || button.disabled) return;
     const group = button.parentElement;

@@ -2,6 +2,22 @@
 
 What changed in each version of Living Ink, newest first. **Change your code** lists what to do when you update. If a version has no such list, updating is safe.
 
+## Next
+
+**New**
+
+- **Prose & skip link:** centred `.skip-link` for keyboard navigation plus standalone styles for `.prose` lists, `hr`, `kbd`, `blockquote` and `figure`.
+- **Error summary:** add `data-summary` to a form (`fields.js`) to list every problem at the top with `#icon-error` icons, spotlight the target field on click, and remove items live as they are fixed.
+- **Document upload variants:** `data-upload="ticks"` (44-bar segmented meter card) and `data-upload="chip"` (compact single-line chip with 2px bottom progress sweep) in `upload.js`.
+- **Autocomplete combobox:** `input.input[list][data-control]` in `controls.js` with match-highlighted suggestions and custom entry.
+- **Quick feedback:** `.helpful` Yes/No thumb buttons with optional follow-up note in `rating.js`.
+- **Navigation additions:** `.filter.icons` view switcher and `.bottom-bar` mobile navigation bar.
+- **Data additions:** table `tfoot` totals, expandable `tr[data-sub]` + `tr.sub-row` rows (`tables.js`), multi-column `dl.record.cols`, stacked column charts (`data-chart="stacked"`), inline sparklines (`.spark[data-spark]`), and optional seamless tabbed & colourful code blocks (`.listing-tabs`, `data-colour`, `data-pin`).
+- **Pipeline (`assets/states/pipeline.js`):** interlocking chevrons (`.pipeline`) and dotted checkmark-to-number stepper (`.pipeline.stepper`).
+- **Bubble chat (`assets/people/bubbles.js`):** human-to-human messaging with typing dots.
+- **Agent card (`assets/ai/agentcard.js`):** autonomous coding agent card with 2px hairline progress bar, equalizer, split checklist + morphing tool preview, and telemetry footer.
+- **Website sections:** dismissible `.announcement` bar, `.pricing` tier cards with billing toggle, and `.testimonials` editorial quote cards.
+
 ## 0.1.3
 
 26 December 2026

@@ -7,7 +7,7 @@
   {"name": "flow", "in": "foundations", "use": "The block of ink that flows to the chosen thing"},
   {"name": "empty", "in": "states", "use": "Empty states"},
   {"name": "controls", "in": "selection", "use": "Dropdown, date picker and time picker", "needs": ["flow"], "gives": ["enhanceControls"]},
-  {"name": "fields", "in": "inputs", "use": "Text fields: clear, show password, counter, error messages, and filling or reading a whole form", "gives": ["fieldError", "fillForm", "readForm", "formChanges"]},
+  {"name": "fields", "in": "inputs", "use": "Text fields: clear, show password, counter, error messages, error summary, and filling or reading a whole form", "gives": ["fieldError", "formSummary", "fillForm", "readForm", "formChanges"]},
   {"name": "tabs", "in": "navigation", "use": "Filters and tabs"},
   {"name": "folds", "in": "navigation", "use": "Folding sections", "gives": ["foldSections"]},
   {"name": "contents", "in": "navigation", "use": "On this page: the headings of a long page, and where people are"},
@@ -80,5 +80,8 @@
   {"name": "conversations", "in": "ai", "use": "The list of conversations beside a chat, by day, with search, names, pins and Undo", "needs": ["flow", "dialogs", "notices", "tips"], "gives": ["inkConversations"]},
   {"name": "chat", "in": "ai", "use": "Chat with an AI, whose answers are written in wet ink", "needs": ["fields", "tips", "links", "agent", "answer", "composer"]},
   {"name": "heat", "in": "data", "use": "Activity heatmap: drops by week, strokes by month, a year ring, or hours of the week", "needs": ["tips"]},
-  {"name": "lost", "in": "states", "use": "Error pages, and asking for access", "needs": ["ink", "fields", "loaders"]}
+  {"name": "lost", "in": "states", "use": "Error pages, and asking for access", "needs": ["ink", "fields", "loaders"]},
+  {"name": "pipeline", "in": "states", "use": "Pipeline progress bar: interlocking chevrons and dotted stepper", "gives": ["inkPipeline"]},
+  {"name": "bubbles", "in": "people", "use": "Bubble chat: human-to-human messaging with typing indicator", "needs": ["fields"], "gives": ["inkBubbles"]},
+  {"name": "agentcard", "in": "ai", "use": "Coding agent card: hairline progress bar, checklist and morphing tool preview", "gives": ["inkAgentCard"]}
 ]
