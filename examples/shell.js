@@ -95,7 +95,7 @@
       ["chat", "chat", "Chat", "ai assistant bot gpt llm ask stream copilot"],
       ["voice", "voice", "Voice", "talk speak call realtime microphone assistant speech"],
       ["agent", "bolt", "Agent steps", "ai trace tool call reasoning plan permission approve confirm question"],
-      ["agent-card", "bot", "Agent card", "coding agent live card checklist tool preview equalizer telemetry"],
+      ["agent-card", "bot", "Agent card", "coding agent live card steps tool preview"],
       ["sources", "citation", "Sources", "ai citation cite reference footnote evidence link rag"],
       ["conversations", "chats", "Conversations", "ai chat history list threads sidebar pin rename delete search"],
       ["composer", "edit", "Composer", "ai prompt input box model picker context attachment files send stop"],
@@ -123,7 +123,6 @@
     { page: "states", icon: "hourglass", title: "States", parts: [
       ["loader", "refresh", "Loader", "spinner busy"],
       ["progress", "gauge", "Progress bar", "percentage import job loading meter"],
-      ["pipeline", "workflow", "Pipeline", "chevron stages stepper workflow release deploy"],
       ["loading", "edit", "Placeholder", "loading skeleton"],
       ["empty", "folder", "Empty state", "blank nothing"],
       ["errors", "warning", "Error pages", "404 403 offline access"],
@@ -187,7 +186,6 @@
     const main = document.querySelector("main"), at = groups.findIndex(({ page }) => page === here);
     if (!main) return; // on its way to another page
     main.id ||= "main";
-    if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
     // The start page opens with the logo waking up
     const words = main.querySelector(".intro .hero-text");
     if (words) { words.insertAdjacentHTML("afterbegin", logo()); wake(words.firstElementChild); }

@@ -579,11 +579,26 @@
     btn.setAttribute("aria-controls", sub.id);
     btn.setAttribute("aria-label", `Toggle details for ${cell.textContent.trim()}`);
     btn.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-chevron-right"/></svg>';
+    let anim = null;
     btn.addEventListener("click", () => {
-      const open = sub.hidden;
-      sub.hidden = !open;
-      row.toggleAttribute("data-open", open);
-      btn.setAttribute("aria-expanded", String(open));
+      const opening = !row.hasAttribute("data-open");
+      const wrap = sub.querySelector(".sub-detail") || sub.firstElementChild;
+      anim?.cancel();
+      row.toggleAttribute("data-open", opening);
+      btn.setAttribute("aria-expanded", String(opening));
+      if (!wrap || calm.matches) { sub.hidden = !opening; return; }
+      if (opening) {
+        sub.hidden = false;
+        const h = wrap.scrollHeight;
+        wrap.style.overflow = "hidden";
+        anim = wrap.animate([{ height: "0px", opacity: 0 }, { height: `${h}px`, opacity: 1 }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+        anim.finished.then(() => { wrap.style.overflow = ""; anim = null; }, () => { wrap.style.overflow = ""; });
+      } else {
+        const h = wrap.offsetHeight;
+        wrap.style.overflow = "hidden";
+        anim = wrap.animate([{ height: `${h}px`, opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 200, easing: "ease-in" });
+        anim.finished.then(() => { sub.hidden = true; wrap.style.overflow = ""; anim = null; }, () => { wrap.style.overflow = ""; });
+      }
     });
     cell.prepend(btn);
   }
@@ -634,8 +649,15 @@
   document.querySelectorAll(".table-tools").forEach(wire);
   new MutationObserver((changes) => {
     const places = new Set(); // many nodes in one place are looked at once
-    for (const { addedNodes } of changes) for (const node of addedNodes) if (node.nodeType === 1 && !node.matches("tr") && (node.matches("table, th, .table-wrap, .table-tools") || node.querySelector("table, th, .table-tools"))) places.add(node.parentElement ?? node);
+    const subs = new Set();
+    for (const { addedNodes } of changes) for (const node of addedNodes) {
+      if (node.nodeType !== 1) continue;
+      if (node.matches("tr[data-sub]")) subs.add(node);
+      else if (node.matches("tr.sub-row") && node.previousElementSibling?.matches("tr[data-sub]")) subs.add(node.previousElementSibling);
+      else if (!node.matches("tr") && (node.matches("table, th, .table-wrap, .table-tools") || node.querySelector("table, th, .table-tools, tr[data-sub]"))) places.add(node.parentElement ?? node);
+    }
     places.forEach(prepare);
+    subs.forEach(expandable);
     if (places.size) document.querySelectorAll(".table-tools").forEach(wire); // they may come before or after their table
   }).observe(document.body, { childList: true, subtree: true });
 })();

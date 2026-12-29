@@ -993,16 +993,19 @@
       input.setAttribute("aria-expanded", "false");
     }
 
+    let picking = false;
     function pick(i) {
       const item = items[i];
       if (!item) return;
       input.value = item.dataset.value;
       close();
+      picking = true;
       announce(input);
+      picking = false;
     }
 
     input.addEventListener("focus", open);
-    input.addEventListener("input", () => { render(); if (items.length && !layer.isOpen()) open(); else setActive(items.length ? 0 : -1); });
+    input.addEventListener("input", () => { if (picking) return; render(); if (items.length && !layer.isOpen()) open(); else setActive(items.length ? 0 : -1); });
     input.addEventListener("blur", () => close());
     input.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown") {

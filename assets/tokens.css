@@ -54,17 +54,6 @@
   --danger-hover: light-dark(#9d1916, #ffaaa3);
   --on-status: light-dark(#ffffff, #111111); /* words on a strong status colour */
 
-  /* Optional colourful syntax tokens for code blocks with data-colour */
-  --code-bg: light-dark(#fafafb, #08090a);
-  --code-tab: light-dark(#e7e8ec, #26272b);
-  --syn-kw: light-dark(#c81e56, #f45b84);
-  --syn-fn: light-dark(#6d28d9, #a78bfa);
-  --syn-var: light-dark(#b45309, #f0a45d);
-  --syn-str: light-dark(#15803d, #53d382);
-  --syn-op: light-dark(#0284c7, #38bdf8);
-  --syn-null: light-dark(#a16207, #facc15);
-  --syn-cm: light-dark(#64748b, #6b7280);
-
   /* Type */
   --font-sans: "Google Sans", "Segoe UI", -apple-system, "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
   --font-brush: KaiTi, STKaiti, "Kaiti SC", "Kaiti TC", "BiauKai", serif; /* signatures our own pen cannot write */

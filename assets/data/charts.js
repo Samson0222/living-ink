@@ -512,19 +512,18 @@
   function spark(el) {
     const values = (el.dataset.spark || "").split(",").map(Number).filter(Number.isFinite);
     if (values.length < 2) return;
-    const W = Number(el.dataset.width) || 72, H = Number(el.dataset.height) || 22, pad = 2.5;
+    const W = Number(el.dataset.width) || 72, H = Number(el.dataset.height) || 22, pad = 3.5;
     const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
     const pts = values.map((v, i) => [
       pad + ((W - pad * 2) * i) / (values.length - 1),
       H - pad - ((H - pad * 2) * (v - min)) / span,
+      0.15 + ((v - min) / span) * 0.45,
     ]);
-    const lineD = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
-    const areaD = `${lineD}L${pts.at(-1)[0].toFixed(1)} ${H}L${pts[0][0].toFixed(1)} ${H}Z`;
+    const dots = curve(pts);
     const svg = make("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
     svg.append(
-      make("path", { d: areaD, class: "spark-area" }),
-      make("path", { d: lineD, class: "spark-line" }),
-      make("circle", { cx: pts.at(-1)[0].toFixed(1), cy: pts.at(-1)[1].toFixed(1), r: 2.25, class: "spark-end" }),
+      make("path", { d: ribbon(dots), class: "spark-ink" }),
+      make("circle", { cx: pts.at(-1)[0].toFixed(1), cy: pts.at(-1)[1].toFixed(1), r: 2.5, class: "spark-end" }),
     );
     el.prepend(svg);
   }

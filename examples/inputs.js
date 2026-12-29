@@ -13,31 +13,19 @@ const pretend = (file, { progress, signal }) => new Promise((resolve, reject) =>
 });
 photos.send = pretend;
 document.querySelector("#receipt").send = pretend;
-const docsTicks = document.querySelector("#docs-ticks");
-const docsChip = document.querySelector("#docs-chip");
-if (docsTicks) docsTicks.send = pretend;
-if (docsChip) docsChip.send = pretend;
+const docsCompact = document.querySelector("#docs-compact");
+if (docsCompact) docsCompact.send = pretend;
 document.querySelector("#sample-files").addEventListener("click", () => {
   const made = (name, bytes, type) => new File([new Uint8Array(bytes)], name, { type, lastModified: 1 });
   photos.add([made("sander-front.jpg", 2400000, "image/jpeg"), made("blade-guard.jpg", 1300000, "image/jpeg"), made("price-list.xlsx", 84000, "application/vnd.ms-excel")]);
 });
-document.querySelector("#sample-ticks")?.addEventListener("click", () => {
+document.querySelector("#sample-compact")?.addEventListener("click", () => {
   const made = (name, bytes, type) => new File([new Uint8Array(bytes)], name, { type, lastModified: Date.now() });
-  docsTicks.add([made(`workshop-guide-${String(Date.now()).slice(-2)}.pdf`, 2400000, "application/pdf")]);
+  docsCompact.add([made(`workshop-guide-${String(Date.now()).slice(-2)}.pdf`, 2400000, "application/pdf")]);
 });
-document.querySelector("#sample-chip")?.addEventListener("click", () => {
-  const made = (name, bytes, type) => new File([new Uint8Array(bytes)], name, { type, lastModified: Date.now() });
-  docsChip.add([made(`receipt-${String(Date.now()).slice(-3)}.pdf`, 840000, "application/pdf")]);
+document.getElementById("compact-preview")?.addEventListener("click", (event) => {
+  if (event.target.closest("button")) event.target.closest("li")?.remove();
 });
-for (const meter of document.querySelectorAll("[data-static-ticks]")) {
-  const lit = Number(meter.dataset.staticTicks) || 0;
-  meter.innerHTML = Array.from({ length: 44 }, (_, i) => `<i${i < lit ? " data-on" : ""}></i>`).join("");
-}
-for (const id of ["ticks-preview", "chip-preview"]) {
-  document.getElementById(id)?.addEventListener("click", (event) => {
-    if (event.target.closest("button")) event.target.closest("li")?.remove();
-  });
-}
 document.querySelector("#summary-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
   notify("Loan saved.", { tone: "ok" });

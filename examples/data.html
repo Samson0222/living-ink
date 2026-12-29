@@ -17,7 +17,7 @@
   <link rel="icon" href="pictures/logo-tab.png" type="image/png" sizes="32x32">
   <link rel="icon" href="pictures/logo-tab.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="pictures/logo-touch.png">
-  <link rel="stylesheet" href="../assets/tokens.css?v=bd1c407a">
+  <link rel="stylesheet" href="../assets/tokens.css?v=d6999117">
   <link rel="stylesheet" href="../assets/ink-copying-pencil.css?v=d5bb2f90">
   <link rel="stylesheet" href="../assets/ink-verdigris.css?v=3ae2db5b">
   <link rel="stylesheet" href="../assets/ink-black.css?v=12b5c8c1">
@@ -28,17 +28,17 @@
   <link rel="stylesheet" href="../assets/ink-terrace.css?v=8a85201a">
   <link rel="stylesheet" href="../assets/ink-bouquet.css?v=b1e1921c">
   <link rel="stylesheet" href="../assets/ink-meadow.css?v=32b0673e">
-  <link rel="stylesheet" href="../assets/components.css?v=5654210b">
+  <link rel="stylesheet" href="../assets/components.css?v=e302b94a">
   <link rel="stylesheet" href="../assets/cursor.css?v=941ba9bc">
   <link rel="stylesheet" href="../assets/icons.css?v=fba1fb5b">
-  <link rel="stylesheet" href="examples.css?v=64f64276">
+  <link rel="stylesheet" href="examples.css?v=37deaa8d">
   <script src="../assets/foundations/theme.js?v=289c3f3a"></script>
   <script src="../assets/navigation/sidebar.js?v=c3b54df4"></script>
   <script src="../assets/states/loaders.js?v=82d049a1"></script>
 </head>
 <body>
 <div class="shell">
-<script src="shell.js?v=d2df508a"></script>
+<script src="shell.js?v=1645a056"></script>
 <main class="page">
   <h1 class="visually-hidden">Living Ink: Data</h1>
   <h2 class="category">Data</h2>
@@ -66,8 +66,8 @@
       </table>
     </div>
     <div class="field" style="max-width: 20rem"><label for="tidy">Tidiness</label><input type="range" class="slider" id="tidy" min="0" max="1" step="0.1" value="0.7" data-ticks data-ends aria-describedby="tidy-hint"><span class="hint" id="tidy-hint">0 is messy, 1 is neat. Tick a row, then try it. Marks and links follow the same setting.</span></div>
-    <div class="variant-head"><h4>Totals and expandable rows</h4><span class="variant-tag">tfoot + tr[data-sub]</span></div>
-    <p class="quiet">Add <code>tfoot</code> for summary totals and <code>data-sub</code> (or <code>data-sub="open"</code>) with a following <code>tr.sub-row</code> for nested row details.</p>
+    <h4>Totals and expandable rows</h4>
+    <p class="quiet">Add <code>tfoot</code> for totals and <code>data-sub</code> (or <code>data-sub="open"</code>) with a following <code>tr.sub-row</code> when a row holds extra details.</p>
     <div class="table-wrap" role="region" aria-label="Deposits" tabindex="0">
       <table class="table">
         <thead><tr><th scope="col">Tool</th><th scope="col">Branch</th><th scope="col" class="num">Deposit</th></tr></thead>
@@ -261,19 +261,25 @@
       <figure class="chart panel" data-chart="line"><figcaption><h4>Loans by branch</h4><p>Each month in 2026</p></figcaption><table class="table"><thead><tr><th scope="col">Month</th><th scope="col" class="num">Bangsar</th><th scope="col" class="num">Ampang</th><th scope="col" class="num">Cheras</th></tr></thead><tbody><tr><th scope="row">Jan</th><td class="num">30</td><td class="num">18</td><td class="num">12</td></tr><tr><th scope="row">Feb</th><td class="num">28</td><td class="num">22</td><td class="num">15</td></tr><tr><th scope="row">Mar</th><td class="num">44</td><td class="num">31</td><td class="num">14</td></tr><tr><th scope="row">Apr</th><td class="num">52</td><td class="num">35</td><td class="num">20</td></tr><tr><th scope="row">May</th><td class="num">61</td><td class="num">41</td><td class="num">24</td></tr><tr><th scope="row">Jun</th><td class="num">58</td><td class="num">38</td><td class="num">27</td></tr><tr><th scope="row">Jul</th><td class="num">49</td><td class="num">29</td><td class="num">22</td></tr><tr><th scope="row">Aug</th><td class="num">47</td><td class="num">26</td><td class="num">19</td></tr><tr><th scope="row">Sep</th><td class="num">55</td><td class="num">33</td><td class="num">21</td></tr><tr><th scope="row">Oct</th><td class="num">63</td><td class="num">37</td><td class="num">18</td></tr><tr><th scope="row">Nov</th><td class="num">51</td><td class="num">28</td><td class="num">15</td></tr><tr><th scope="row">Dec</th><td class="num">34</td><td class="num">16</td><td class="num">9</td></tr></tbody></table></figure>
       <figure class="chart panel" data-chart="donut" data-unit="tools"><figcaption><h4>Where the tools are</h4><p>Today</p></figcaption><table class="table"><thead><tr><th scope="col">Status</th><th scope="col" class="num">Tools</th></tr></thead><tbody><tr><th scope="row">Available</th><td class="num">84</td></tr><tr><th scope="row">On loan</th><td class="num">31</td></tr><tr><th scope="row">In repair</th><td class="num">9</td></tr><tr><th scope="row">Overdue</th><td class="num">6</td></tr></tbody></table></figure>
       <figure class="chart panel" data-chart="stacked"><figcaption><h4>Loans by branch, stacked</h4><p>First half of 2026</p></figcaption><table class="table"><thead><tr><th scope="col">Month</th><th scope="col" class="num">Bangsar</th><th scope="col" class="num">Ampang</th><th scope="col" class="num">Cheras</th></tr></thead><tbody><tr><th scope="row">Jan</th><td class="num">30</td><td class="num">18</td><td class="num">12</td></tr><tr><th scope="row">Feb</th><td class="num">28</td><td class="num">22</td><td class="num">15</td></tr><tr><th scope="row">Mar</th><td class="num">44</td><td class="num">31</td><td class="num">14</td></tr><tr data-mark><th scope="row">Apr</th><td class="num">52</td><td class="num">35</td><td class="num">20</td></tr><tr><th scope="row">May</th><td class="num">61</td><td class="num">41</td><td class="num">24</td></tr><tr><th scope="row">Jun</th><td class="num">58</td><td class="num">38</td><td class="num">27</td></tr></tbody></table></figure>
-    </div>
-    <h4>Inline sparklines</h4>
-    <p class="quiet">Add <code>.spark[data-spark]</code> inside a table cell or summary line for a quick trend without axes.</p>
-    <div class="row">
-      <span class="spark" data-spark="12,18,15,24,22,31,38" data-tone="ok"><strong>+24%</strong> <span class="quiet">Bangsar</span></span>
-      <span class="spark" data-spark="28,26,29,24,22,20,17" data-tone="danger"><strong>−14%</strong> <span class="quiet">Overdue</span></span>
-      <span class="spark" data-spark="14,15,14,16,15,15,16"><strong>Steady</strong> <span class="quiet">Repairs</span></span>
+      <div class="panel stack">
+        <h4>Inline sparklines</h4>
+        <p class="quiet">Quick trends in a table cell or summary line, drawn in ink without axes.</p>
+        <div class="table-wrap" role="region" aria-label="Weekly trends" tabindex="0">
+          <table class="table">
+            <thead><tr><th scope="col">Metric</th><th scope="col">7 weeks</th><th scope="col" class="num">Change</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Bangsar loans</th><td><span class="spark" data-spark="12,18,15,24,22,31,38"></span></td><td class="num">24% more</td></tr>
+              <tr><th scope="row">Overdue tools</th><td><span class="spark" data-spark="28,26,29,24,22,20,17"></span></td><td class="num">14% fewer</td></tr>
+              <tr><th scope="row">Repairs logged</th><td><span class="spark" data-spark="14,15,14,16,15,15,16"></span></td><td class="num">Steady</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </section>
   <section class="sample" id="code-block" data-code aria-labelledby="code-block-title">
     <h3 id="code-block-title">Code block</h3>
-    <div class="variant-head"><h4>Monochrome ink</h4><span class="variant-tag">Default</span></div>
-    <p class="quiet">One ink, in three pressures: firm for the words that do something, light for comments. Best inside product screens and logs. It copies without the line numbers, and a difference copies as the new version.</p>
+    <p class="quiet">One ink, in three pressures: firm for the words that do something, light for comments. It copies without the line numbers, and a difference copies as the new version.</p>
     <figure class="listing" data-lang="js" data-title="loans.js" data-numbers data-mark="4"><pre><code>// Every loan that is late, the longest first
 export async function late(today = new Date()) {
   const loans = await get("/api/loans?open=true");
@@ -290,9 +296,9 @@ export async function late(today = new Date()) {
 npx living-ink@latest tags chat --base ink/
 # prints the tags for your page</code></pre></figure>
     </div>
-    <div class="variant-head"><h4>Seamless tabbed &amp; colourful</h4><span class="variant-tag">Variant · data-colour + .listing-tabs</span></div>
-    <p class="quiet">Opt-in multi-language code block for developer documentation. Wrap listings in <code>.listing-tabs</code> and add <code>data-colour</code> for syntax colour and <code>data-pin</code> to click lines and copy only the pinned lines.</p>
-    <div class="listing-tabs" data-colour>
+    <h4>Tabbed code and pinned lines</h4>
+    <p class="quiet">Group related examples into one sheet with <code>.listing-tabs</code>. Add <code>data-pin</code> so people can click or press Enter on lines and copy only the ones they picked.</p>
+    <div class="listing-tabs">
       <figure class="listing" data-lang="js" data-title="JavaScript" data-numbers data-pin><pre><code>import { createClient } from "./client.js";
 
 const client = createClient({ branch: "bangsar" });
@@ -334,13 +340,13 @@ export function App({ children }) {
 <script src="../assets/foundations/icons.js?v=2a5bfc63" defer></script>
 <script src="../assets/foundations/flow.js?v=3df547b9" defer></script>
 <script src="../assets/states/empty.js?v=dce48452" defer></script>
-<script src="../assets/selection/controls.js?v=3a7db60f" defer></script>
-<script src="../assets/inputs/fields.js?v=32245bee" defer></script>
-<script src="../assets/navigation/tabs.js?v=3b33f3a8" defer></script>
+<script src="../assets/selection/controls.js?v=c72c4e2b" defer></script>
+<script src="../assets/inputs/fields.js?v=746e4574" defer></script>
+<script src="../assets/navigation/tabs.js?v=f3e3f2d7" defer></script>
 <script src="../assets/feedback/notices.js?v=5f72b552" defer></script>
 <script src="../assets/data/pages.js?v=d1f2b20c" defer></script>
 <script src="../assets/selection/slider.js?v=d74945d7" defer></script>
-<script src="../assets/data/tables.js?v=fefc8691" defer></script>
+<script src="../assets/data/tables.js?v=751ccc68" defer></script>
 <script src="../assets/data/rows.js?v=790c28fb" defer></script>
 <script src="../assets/overlays/dialogs.js?v=9112858f" defer></script>
 <script src="../assets/data/order.js?v=9eb44b73" defer></script>
@@ -350,9 +356,9 @@ export function App({ children }) {
 <script src="../assets/feedback/tips.js?v=3401e24a" defer></script>
 <script src="../assets/foundations/links.js?v=fbdf1aed" defer></script>
 <script src="../assets/navigation/quick.js?v=b5fd4072" defer></script>
-<script src="../assets/data/charts.js?v=cd207053" defer></script>
+<script src="../assets/data/charts.js?v=78c13780" defer></script>
 <script src="../assets/data/heat.js?v=d0e6e833" defer></script>
-<script src="../assets/data/code.js?v=061f8317" defer></script>
+<script src="../assets/data/code.js?v=0c6d6f90" defer></script>
 <script src="display.js?v=e6d10ab8" defer></script>
 <script src="code.js?v=c7487e05" defer></script>
 <script src="data.js?v=a15e4e6c" defer></script>

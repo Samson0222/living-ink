@@ -1,4 +1,4 @@
-// Bubble chat: human-to-human messaging with clean asymmetric bubbles and typing indicator. Load after icons.js and fields.js.
+// Bubble chat: direct messages between people, with a scribbling pen while someone is writing. Load after icons.js, fields.js and writing.js.
 //   <section class="bubbles" aria-label="Messages with Farid">
 //     <div class="bubbles-log" role="log" aria-live="polite">
 //       <div class="bubble-row"><span class="avatar small" aria-hidden="true">FH</span><div class="bubble-body"><span class="bubble-meta">Farid · 09:12</span><div class="bubble-msg">…</div></div></div>
@@ -21,12 +21,30 @@
     box.typing = (on, { initials = "..", name = "" } = {}) => {
       log.querySelector(".bubble-row[data-typing]")?.remove();
       if (!on) return;
+      const label = name ? `${name} is writing` : "Writing";
       const row = document.createElement("div");
       row.className = "bubble-row";
       row.dataset.typing = "";
-      row.innerHTML = `<span class="avatar small" aria-hidden="true"></span><div class="bubble-body"><div class="bubble-msg"><span class="bubble-typing" aria-label="${name ? `${name} is typing` : "Typing"}"><i></i><i></i><i></i></span></div></div>`;
-      row.querySelector(".avatar").textContent = initials;
+      const avatar = document.createElement("span");
+      avatar.className = "avatar small";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = initials;
+      const body = document.createElement("div");
+      body.className = "bubble-body";
+      const meta = document.createElement("span");
+      meta.className = "bubble-meta";
+      meta.textContent = label;
+      const msg = document.createElement("div");
+      msg.className = "bubble-msg bubble-writing";
+      msg.setAttribute("aria-label", label);
+      msg.setAttribute("data-wait", label);
+      const line = document.createElement("span");
+      line.setAttribute("data-scribble", "12");
+      msg.append(line);
+      body.append(meta, msg);
+      row.append(avatar, body);
       log.append(row);
+      window.pen?.wait(msg);
       scrollBottom();
     };
 
@@ -35,13 +53,24 @@
       const row = document.createElement("div");
       row.className = "bubble-row";
       if (mine) row.dataset.mine = "";
-      const meta = [name || (mine ? "You" : ""), time].filter(Boolean).join(" · ");
-      row.innerHTML = mine
-        ? `<div class="bubble-body"><span class="bubble-meta"></span><div class="bubble-msg"></div></div>`
-        : `<span class="avatar small" aria-hidden="true"></span><div class="bubble-body"><span class="bubble-meta"></span><div class="bubble-msg"></div></div>`;
-      if (!mine) row.querySelector(".avatar").textContent = initials || "TM";
-      row.querySelector(".bubble-meta").textContent = meta;
-      row.querySelector(".bubble-msg").textContent = text;
+      const metaText = [name || (mine ? "You" : ""), time].filter(Boolean).join(" · ");
+      if (!mine) {
+        const avatar = document.createElement("span");
+        avatar.className = "avatar small";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = initials || "TM";
+        row.append(avatar);
+      }
+      const body = document.createElement("div");
+      body.className = "bubble-body";
+      const meta = document.createElement("span");
+      meta.className = "bubble-meta";
+      meta.textContent = metaText;
+      const msg = document.createElement("div");
+      msg.className = "bubble-msg";
+      msg.textContent = text;
+      body.append(meta, msg);
+      row.append(body);
       log.append(row);
       scrollBottom();
       return row;

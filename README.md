@@ -280,7 +280,7 @@ living-ink/
 │   │   ├── revise.js       Changes an AI suggests, to accept or reject one by one
 │   │   ├── prompt.js       Prompt templates: words with gaps to fill in
 │   │   ├── agent.js        What an AI is doing, on one line of ink, and asking first
-│   │   ├── agentcard.js    Coding agent card: hairline progress, checklist and tool preview
+│   │   ├── agentcard.js    Compact card for an AI agent run, built on Agent steps
 │   ├── feedback/           Notices, tooltips and the first-time guide
 │   │   ├── notices.js      Pop-up notices, and closing a notice in the page
 │   │   ├── tips.js         Tooltips that grow like a drop of ink
@@ -297,7 +297,6 @@ living-ink/
 │   ├── states/             Loading, empty and errors
 │   │   ├── loaders.js      Loader: a drop of ink that falls and soaks in
 │   │   ├── progress.js     Progress bar: ink that soaks forward along a strip of paper
-│   │   ├── pipeline.js     Pipeline: interlocking chevrons and dotted circular stepper
 │   │   ├── empty.js        The unfinished frame around an empty state
 │   │   ├── writing.js      Loading placeholder: a pen that scribbles
 │   │   ├── lost.js         Error pages with a well of ink

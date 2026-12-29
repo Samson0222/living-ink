@@ -3283,22 +3283,23 @@ test("asking for access", async (page) => {
   await page.locator("[data-ask] .button").first().click();
   await page.locator("[data-asked]").waitFor({ timeout: 5000 });
 }, { page: "no-access" });
-test("error summary: lists problems with icons, jumps to field and clears live", async (page) => {
+test("error summary: lists problems, jumps to field and clears live", async (page) => {
   await see(page, "#error-summary");
   await page.locator("#summary-form button[type=submit]").click();
   await page.locator("#summary-form .form-errors li a").first().waitFor();
   same(await page.locator("#summary-form .form-errors li").count(), 3, "three problems");
+  same(await page.locator("#summary-form .form-errors li .glyph").count(), 0, "no repeated icons");
   await page.locator("#summary-form .form-errors li a").first().click();
   same(await focused(page), "sum-tool", "jumped to first field");
   await page.fill("#sum-tool", "Belt sander");
   await until(page, "fixed problem leaves summary", () => document.querySelectorAll("#summary-form .form-errors li").length === 2);
 }, { page: "inputs" });
-test("upload variants: ticks and chip render and complete", async (page) => {
-  await see(page, "#upload-tiles");
-  await page.locator("#sample-ticks").click();
-  await page.locator(".files.ticks .file-meter i").first().waitFor();
-  await page.locator("#sample-chip").click();
-  await page.locator(".files.file-chips li").first().waitFor();
+test("upload: compact list and default progress wording", async (page) => {
+  await see(page, "#upload");
+  await page.locator("#sample-files").click();
+  await until(page, "default progress wording", () => /, (\d+%|uploaded)/.test(document.querySelector("#upload .files .file-note")?.textContent || ""));
+  await page.locator("#sample-compact").click();
+  await page.locator(".drop[data-upload='compact'] + .files.compact .file-ink").first().waitFor();
 }, { page: "inputs" });
 test("autocomplete combobox: filters and picks", async (page) => {
   await see(page, "#maker");
@@ -3323,42 +3324,89 @@ test("table expandable sub-row toggles", async (page) => {
   same(await btn.getAttribute("aria-expanded"), "false");
   await btn.click();
   same(await btn.getAttribute("aria-expanded"), "true");
+  // Dynamically appended tr[data-sub] + tr.sub-row pair gets initialized automatically
+  await page.evaluate(() => {
+    const tbody = document.querySelector("#table table:not([data-selectable]) tbody");
+    const main = document.createElement("tr");
+    main.setAttribute("data-sub", "");
+    main.innerHTML = '<th scope="row">Heat gun</th><td>Bangsar</td><td class="num">RM 30.00</td>';
+    const detail = document.createElement("tr");
+    detail.className = "sub-row";
+    detail.innerHTML = '<td colspan="3"><div class="sub-detail"><dl class="sub-facts"><div><dt>Borrower</dt><dd>Aina Yusof</dd></div></dl></div></td>';
+    tbody.append(main, detail);
+  });
+  await until(page, "new sub-row toggle added", () => document.querySelectorAll("#table .row-toggle").length === 4);
+  const added = page.locator("#table .row-toggle").nth(3);
+  same(await added.getAttribute("aria-expanded"), "false");
+  await added.click();
+  same(await added.getAttribute("aria-expanded"), "true");
 }, { page: "data" });
-test("bottom bar: switches active tab and panel", async (page) => {
+test("autocomplete: Enter selects and keeps the list closed", async (page) => {
+  await see(page, "#maker");
+  const input = page.locator("#maker");
+  await input.click();
+  await input.fill("Mak");
+  await until(page, "options open", () => document.querySelector("#maker").getAttribute("aria-expanded") === "true");
+  await input.press("Enter");
+  same(await input.inputValue(), "Makita");
+  same(await input.getAttribute("aria-expanded"), "false");
+  same(await page.locator(".combo .option-list:popover-open").count(), 0);
+}, { page: "selection" });
+test("steps: marks a failed stage", async (page) => {
+  await see(page, "#steps-failed");
+  same(await page.locator("#steps-failed li[data-failed]").count(), 1);
+  same(await page.locator("#steps-failed .steps-now").textContent(), "Step 3 of 4: Staging, failed");
+}, { page: "inputs" });
+test("bottom bar: links switch views and work with browser Back", async (page) => {
   await see(page, "#bottom-bar");
-  await page.locator('#bottom-bar .bottom-bar button[aria-controls="bar-loans"]').click();
+  await page.locator('#bottom-bar .bottom-bar a[href="#bar-loans"]').click();
   same(await page.locator("#bar-loans").isVisible(), true);
   same(await page.locator("#bar-home").isVisible(), false);
+  same(await page.locator('#bottom-bar .bottom-bar a[href="#bar-loans"]').getAttribute("aria-current"), "page");
+  await page.goBack();
+  await until(page, "Back restores bar-home", () => !document.querySelector("#bar-home").hidden);
+  same(await page.locator('#bottom-bar .bottom-bar a[href="#bar-home"]').getAttribute("aria-current"), "page");
 }, { page: "navigation" });
-test("code block tabs and line pinning", async (page) => {
+test("code block tabs, keyboard line pinning, and copy label sync", async (page) => {
   await see(page, ".listing-tabs");
+  const copyBtn = page.locator(".listing-tabs .listing-tabs-bar > button.icon");
   const tabs = page.locator('.listing-tabs [role="tab"]');
+  const firstLine = page.locator(".listing-tabs figure:not([hidden]) .line").first();
+  await firstLine.focus();
+  await firstLine.press("Enter");
+  same(await page.locator(".listing-tabs figure:not([hidden]) .line[data-pinned]").count(), 1);
+  same(await copyBtn.getAttribute("aria-label"), "Copy 1 line");
   await tabs.nth(1).click();
   same(await tabs.nth(1).getAttribute("aria-selected"), "true");
-  await page.locator(".listing-tabs figure:not([hidden]) .line").first().click();
-  same(await page.locator(".listing-tabs figure:not([hidden]) .line[data-pinned]").count(), 1);
+  same(await copyBtn.getAttribute("aria-label"), "Copy the code");
+  await tabs.nth(0).click();
+  same(await copyBtn.getAttribute("aria-label"), "Copy 1 line");
 }, { page: "data" });
-test("pipeline: advances stages and resets", async (page) => {
-  await see(page, "#pipeline");
-  await page.locator('[data-pipe-advance="pipe-chevrons"]').click();
-  same(await page.locator('#pipe-chevrons li[data-state="run"]').textContent(), "Ship");
-  await page.locator('[data-pipe-reset="pipe-chevrons"]').click();
-  same(await page.locator('#pipe-chevrons li[data-state="run"]').textContent(), "Build");
-}, { page: "states" });
-test("bubble chat: sends a message and receives a reply", async (page) => {
+test("bubble chat: sends messages, escapes typing names safely, and receives a reply", async (page) => {
   await see(page, "#bubbles");
+  const safe = await page.evaluate(() => {
+    const box = document.querySelector("#desk-bubbles");
+    box.typing(true, { initials: "SK", name: 'Sam "KL" <img src=x onerror=1>' });
+    const row = box.querySelector(".bubble-row[data-typing]");
+    const label = row?.querySelector(".bubble-writing")?.getAttribute("aria-label") || "";
+    const injected = row?.querySelectorAll("img").length || 0;
+    box.typing(false);
+    return { label, injected };
+  });
+  same(safe.label, 'Sam "KL" <img src=x onerror=1> is writing');
+  same(safe.injected, 0);
   await page.fill("#desk-bubbles .bubbles-form input", "Thanks!");
   await page.locator("#desk-bubbles .bubbles-form button[type=submit]").click();
   await until(page, "reply arrived", () => document.querySelectorAll("#desk-bubbles .bubble-row:not([data-typing])").length >= 4);
 }, { page: "people" });
-test("agent card: switches tools, pauses and advances", async (page) => {
+test("agent card: switches tools, pauses and advances via code", async (page) => {
   await see(page, "#agent-card");
-  await page.locator("#coding-agent-card .ag-tool-pills button").nth(2).click();
-  same(await page.locator("#coding-agent-card .ag-tool-pills button").nth(2).getAttribute("aria-pressed"), "true");
-  await page.locator("#coding-agent-card [data-pause]").click();
+  await page.locator("#coding-agent-card .filter button").nth(2).click();
+  same(await page.locator("#coding-agent-card .filter button").nth(2).getAttribute("aria-pressed"), "true");
+  await page.locator("#coding-agent-card .agent-card-foot button").click();
   same(await page.locator("#coding-agent-card").evaluate((el) => el.hasAttribute("data-paused")), true);
-  await page.locator("#coding-agent-card [data-next]").click();
-  same(await page.locator('#coding-agent-card .ag-steps li[data-state="done"]').count(), 3);
+  await page.locator("#agent-card-next").click();
+  same(await page.locator('#coding-agent-card .agent-step[data-state="done"]').count(), 3);
 }, { page: "ai" });
 test("website pricing toggle and dismissible announcement", async (page) => {
   await see(page, "#pricing");

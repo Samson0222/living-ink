@@ -72,12 +72,25 @@
     copy.querySelectorAll(".optional, .hint, input").forEach((part) => part.remove());
     return copy.textContent.trim();
   }
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  function removeSummary(box) {
+    if (!box || box.dataset.closing) return;
+    if (calm.matches) { box.remove(); return; }
+    box.dataset.closing = "true";
+    const h = box.offsetHeight;
+    box.style.overflow = "hidden";
+    box.animate([
+      { height: `${h}px`, opacity: 1, marginBottom: getComputedStyle(box).marginBottom, paddingTop: getComputedStyle(box).paddingTop, paddingBottom: getComputedStyle(box).paddingBottom },
+      { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" },
+    ], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => box.remove(), () => box.remove());
+  }
   function renderSummary(form, focusBox = false) {
     if (!form?.matches("[data-summary]")) return;
     const wrong = [...form.querySelectorAll('[data-error][aria-invalid="true"], .picker .error:not([hidden])')]
       .filter((part) => !part.parentElement.closest("[hidden]"));
-    let box = form.querySelector(":scope > .form-errors");
-    if (!wrong.length) { box?.remove(); return; }
+    let box = form.querySelector(":scope > .form-errors:not([data-closing])");
+    if (!wrong.length) { removeSummary(box); return; }
+    const created = !box;
     if (!box) {
       box = document.createElement("div");
       box.className = "notice danger form-errors";
@@ -97,8 +110,8 @@
     const list = box.querySelector("ul");
     for (const { input, label, message } of items) {
       const li = document.createElement("li");
-      li.innerHTML = `${icon("error")}<a href="#${input.id}"></a>`;
-      const link = li.querySelector("a");
+      const link = document.createElement("a");
+      link.href = `#${input.id}`;
       link.textContent = `${label}: ${message}`;
       link.addEventListener("click", (event) => {
         event.preventDefault();
@@ -113,7 +126,16 @@
         }
         input.focus({ preventScroll: true });
       });
+      li.append(link);
       list.append(li);
+    }
+    if (created && !calm.matches) {
+      const h = box.offsetHeight;
+      box.style.overflow = "hidden";
+      box.animate([
+        { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px" },
+        { height: `${h}px`, opacity: 1 },
+      ], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }).finished.then(() => { box.style.overflow = ""; }, () => { box.style.overflow = ""; });
     }
     if (focusBox) {
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });

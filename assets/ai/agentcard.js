@@ -1,20 +1,20 @@
-// Coding Agent Card: recessed vertical tray, 4-bar equalizer, full-bleed 2px hairline progress bar,
-// two stacked inner cards (task checklist + morphing tool activity card), tool switcher pills, and telemetry footer.
+// Compact agent card built on Agent steps (agent.js). Load after icons.js and agent.js.
 //   <section class="agent-card" aria-label="Coding agent">
-//     <script type="application/json">{ "name": "Coding Agent", "task": "Ship dark mode toggle", "workspace": "Living Ink", "meta": "• 4.3k tokens · 0:06", "step": 2, "steps": [...], "tools": [...] }</script>
+//     <script type="application/json">{ "name": "Coding agent", "task": "Ship dark mode toggle", "workspace": "Living Ink", "meta": "4.3k tokens · 0:06", "step": 2, "steps": [...], "tools": [...] }</script>
 //   </section>
 // Or call inkAgentCard(el, config) programmatically.
+// Helpers on the card: card.advance(), card.selectTool(idOrIndex), card.setMeta(text).
 (() => {
-  const toneFor = (tone) => (tone === "info" ? "var(--info)" : tone === "ok" ? "var(--ok)" : tone === "warn" ? "var(--warn)" : "var(--live)");
-  const stepSvg = (st) => {
-    if (st === "done") return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="var(--ground)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    if (st === "run") return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--line)" stroke-width="1.6"/><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--line-strong)" stroke-width="1.4"/></svg>';
+  const make = (tag, className = "", text = "") => {
+    const one = document.createElement(tag);
+    if (className) one.className = className;
+    if (text) one.textContent = text;
+    return one;
   };
 
   function build(card, config) {
     const state = {
-      name: config.name || "Coding Agent",
+      name: config.name || "Coding agent",
       task: config.task || config.title || "Agent task",
       workspace: config.workspace || "",
       meta: config.meta || "",
@@ -25,152 +25,150 @@
       paused: Boolean(config.paused),
     };
 
-    card.innerHTML = `
-      <div class="ag-head">
-        <span class="ag-brand">
-          <span class="ag-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span data-brand></span>
-        </span>
-        <span class="ag-phase">
-          <span data-phase></span>
-          <span class="ag-phase-dot" aria-hidden="true"></span>
-        </span>
-      </div>
-      <div class="ag-hairline" aria-hidden="true"><i></i></div>
-      <div class="ag-body">
-        <div class="ag-card">
-          <div class="ag-card-head"><span data-task></span><span class="ag-card-frac" data-frac></span></div>
-          <ul class="ag-steps"></ul>
-        </div>
-        <div class="ag-card" data-activity></div>
-      </div>
-      <div class="ag-tools">
-        <div class="ag-tool-pills" role="group" aria-label="Tools"></div>
-        <span class="ag-workspace" data-workspace></span>
-      </div>
-      <div class="ag-foot">
-        <span data-meta></span>
-        <div class="ag-foot-acts">
-          <button class="button light" type="button" data-next>Next step</button>
-          <button class="button secondary" type="button" data-pause>Pause</button>
-        </div>
-      </div>`;
+    card.replaceChildren();
+    card.classList.add("panel");
 
-    const brandEl = card.querySelector("[data-brand]");
-    const phaseEl = card.querySelector("[data-phase]");
-    const barEl = card.querySelector(".ag-hairline > i");
-    const taskEl = card.querySelector("[data-task]");
-    const fracEl = card.querySelector("[data-frac]");
-    const stepsEl = card.querySelector(".ag-steps");
-    const actEl = card.querySelector("[data-activity]");
-    const pillsEl = card.querySelector(".ag-tool-pills");
-    const wsEl = card.querySelector("[data-workspace]");
-    const metaEl = card.querySelector("[data-meta]");
-    const nextBtn = card.querySelector("[data-next]");
-    const pauseBtn = card.querySelector("[data-pause]");
+    const head = make("div", "agent-card-head");
+    const titleWrap = make("div", "agent-card-title");
+    const taskEl = make("h4", "", state.task);
+    const subEl = make("p", "quiet agent-card-sub");
+    titleWrap.append(taskEl, subEl);
+    const phaseEl = make("span", "agent-card-phase quiet");
+    head.append(titleWrap, phaseEl);
 
-    function renderActivity(tool) {
-      actEl.replaceChildren();
+    const stepsHost = make("div", "agent");
+    stepsHost.setAttribute("role", "group");
+    stepsHost.setAttribute("aria-label", state.task);
+
+    const toolsWrap = make("div", "agent-card-tools");
+    const filterEl = make("div", "filter");
+    filterEl.setAttribute("role", "group");
+    filterEl.setAttribute("aria-label", "Tools");
+    const previewEl = make("div", "agent-card-preview");
+    toolsWrap.append(filterEl, previewEl);
+
+    const foot = make("div", "agent-card-foot");
+    const metaEl = make("span", "quiet agent-card-meta");
+    const pauseBtn = make("button", "button secondary", "Pause");
+    pauseBtn.type = "button";
+    foot.append(metaEl, pauseBtn);
+
+    card.append(head, stepsHost, ...(state.tools.length ? [toolsWrap] : []), foot);
+
+    function renderPreview(tool) {
+      previewEl.replaceChildren();
       if (!tool) return;
-      if (tool.kind === "file") {
-        const head = document.createElement("div");
-        head.className = "ag-act-head";
-        head.innerHTML = `<span class="ag-act-mono"></span><span class="quiet"></span>`;
-        head.firstElementChild.textContent = tool.title || "";
-        head.lastElementChild.textContent = tool.note || "";
-        const wrap = document.createElement("div");
-        wrap.className = "ag-skel-wrap";
-        for (const w of tool.bars || [82, 64, 91]) {
-          const bar = document.createElement("div");
-          bar.className = "ag-skel";
-          bar.style.width = `${w}%`;
-          wrap.append(bar);
+      const top = make("div", "agent-card-preview-head");
+      const primary = make("strong", "", tool.title || tool.query || tool.name || "");
+      const secondary = make("span", "quiet", tool.note || tool.badge || "");
+      top.append(primary, ...(secondary.textContent ? [secondary] : []));
+      previewEl.append(top);
+      if (tool.lines?.length) {
+        const pre = make("pre", "agent-card-lines");
+        pre.textContent = tool.lines.join("\n");
+        previewEl.append(pre);
+      } else if (tool.rows?.length) {
+        const list = make("ul", "agent-card-rows");
+        for (const [left, right] of tool.rows) {
+          const li = make("li");
+          li.append(make("span", "", left), make("span", "quiet", right));
+          list.append(li);
         }
-        actEl.append(head, wrap);
-      } else if (tool.kind === "search") {
-        const query = document.createElement("div");
-        query.className = "ag-act-tone";
-        query.textContent = tool.query || "";
-        const rows = document.createElement("div");
-        rows.className = "ag-act-rows";
-        for (const [left, right] of tool.rows || []) {
-          const row = document.createElement("div");
-          row.className = "ag-act-row";
-          row.innerHTML = `<span></span><span class="quiet ag-workspace"></span>`;
-          row.firstElementChild.textContent = left;
-          row.lastElementChild.textContent = right;
-          rows.append(row);
+        previewEl.append(list);
+      } else if (tool.output) {
+        previewEl.append(make("p", "quiet", tool.output));
+      }
+    }
+
+    function renderSteps(allDone) {
+      if (!window.inkAgent) return;
+      const run = window.inkAgent(stepsHost);
+      const count = state.steps.length;
+      if (allDone) {
+        run.show(state.steps.map((s) => ({
+          title: s.label,
+          note: s.note || "",
+          state: "done",
+          detail: s.detail,
+        })), { open: true });
+        return;
+      }
+      state.steps.forEach((s, i) => {
+        if (i < state.step) {
+          const api = run.step(s.label);
+          if (s.detail) api.detail(s.detail);
+          api.done(s.note || "");
+        } else if (i === state.step) {
+          const api = run.step(s.label);
+          if (s.detail) api.detail(s.detail);
+          if (state.paused) run.stop();
         }
-        actEl.append(query, rows);
-      } else {
-        const head = document.createElement("div");
-        head.className = "ag-act-head";
-        head.innerHTML = `<span class="ag-act-mono"></span><span class="ag-act-tone"></span>`;
-        head.firstElementChild.textContent = tool.title || "";
-        head.lastElementChild.textContent = tool.badge || "";
-        const note = document.createElement("div");
-        note.className = "ag-workspace";
-        note.textContent = tool.note || tool.output || "";
-        actEl.append(head, note);
+      });
+      // Remaining queued steps are listed quietly below the running step
+      const ol = stepsHost.querySelector("ol");
+      for (let i = state.step + 1; i < count; i++) {
+        const li = make("li", "agent-step");
+        li.dataset.state = "queued";
+        li.innerHTML = '<svg class="agent-line" viewBox="0 0 12 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0L6 100"/></svg><i class="agent-dot" aria-hidden="true"></i>';
+        const body = make("div", "agent-body");
+        const rowHead = make("div", "agent-head");
+        rowHead.append(make("span", "agent-name", state.steps[i].label));
+        body.append(rowHead);
+        li.append(body);
+        ol?.append(li);
       }
     }
 
     function render() {
-      const total = state.steps.length || 1;
+      const total = state.steps.length;
       const done = Math.min(state.step, total);
-      const cur = state.steps[Math.min(state.step, total - 1)] || {};
+      const allDone = total > 0 && done >= total;
+      const cur = state.steps[Math.min(state.step, Math.max(0, total - 1))] || {};
       const activeId = state.overrideTool || cur.tool || state.tools[0]?.id;
       const tool = state.tools.find((t) => t.id === activeId) || state.tools[0];
-      const allDone = state.steps.length > 0 && done >= state.steps.length;
 
-      card.style.setProperty("--ag-tone", toneFor(tool?.tone || cur.tone));
       card.toggleAttribute("data-paused", state.paused);
       card.toggleAttribute("data-done", allDone);
-      barEl.style.setProperty("--progress", Math.round((done / total) * 100));
 
-      brandEl.textContent = state.name;
-      phaseEl.textContent = allDone ? "Complete" : state.paused ? "Paused" : (cur.phase || "Working");
       taskEl.textContent = state.task;
-      fracEl.textContent = `${done} / ${state.steps.length}`;
-      wsEl.textContent = state.workspace;
+      subEl.textContent = [state.name, state.workspace].filter(Boolean).join(" · ");
+      phaseEl.textContent = allDone ? "Done" : state.paused ? "Paused" : `${done} of ${total}`;
       metaEl.textContent = state.meta;
       pauseBtn.textContent = state.paused ? "Resume" : "Pause";
       pauseBtn.disabled = allDone;
 
-      stepsEl.replaceChildren(...state.steps.map((s, i) => {
-        const st = i < state.step ? "done" : i === state.step ? "run" : "wait";
-        const li = document.createElement("li");
-        li.dataset.state = st;
-        li.innerHTML = `${stepSvg(st)}<span></span>`;
-        li.querySelector("span").textContent = s.label;
-        return li;
-      }));
+      renderSteps(allDone);
 
-      pillsEl.replaceChildren(...state.tools.map((t) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "ag-tool-pill";
-        btn.setAttribute("aria-pressed", String(t.id === tool?.id));
-        btn.textContent = t.name;
-        btn.addEventListener("click", () => { state.overrideTool = t.id; render(); });
-        return btn;
-      }));
-
-      renderActivity(tool);
+      if (state.tools.length) {
+        const existing = [...filterEl.querySelectorAll(":scope > button")];
+        if (existing.length !== state.tools.length) {
+          filterEl.replaceChildren(...state.tools.map((t) => {
+            const btn = make("button", "", t.name);
+            btn.type = "button";
+            btn.dataset.tool = t.id;
+            btn.setAttribute("aria-pressed", String(t.id === tool?.id));
+            btn.addEventListener("click", () => { state.overrideTool = t.id; render(); });
+            return btn;
+          }));
+        } else {
+          for (const btn of existing) btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool?.id));
+        }
+        renderPreview(tool);
+      }
     }
 
-    nextBtn.addEventListener("click", () => {
-      state.overrideTool = null;
-      state.step = (state.step + 1) % (state.steps.length + 1);
-      render();
-    });
     pauseBtn.addEventListener("click", () => {
       state.paused = !state.paused;
       render();
       card.dispatchEvent(new CustomEvent("agentpause", { bubbles: true, detail: { paused: state.paused } }));
     });
 
-    card.advance = () => nextBtn.click();
+    card.advance = () => {
+      state.overrideTool = null;
+      state.paused = false;
+      state.step = (state.step + 1) % (state.steps.length + 1);
+      render();
+    };
     card.selectTool = (idOrIndex) => {
       const t = typeof idOrIndex === "number" ? state.tools[idOrIndex] : state.tools.find((x) => x.id === idOrIndex);
       if (t) { state.overrideTool = t.id; render(); }

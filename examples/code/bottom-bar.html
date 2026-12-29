@@ -1,19 +1,19 @@
-<!-- parts: tabs -->
-<div id="bar-home">Home view</div>
-<div id="bar-loans" hidden>Loans view</div>
-<div id="bar-tools" hidden>Tools view</div>
+<!-- parts: flow tabs -->
+<div id="bar-home" data-bar-panel>Home view</div>
+<div id="bar-loans" data-bar-panel hidden>Loans view</div>
+<div id="bar-tools" data-bar-panel hidden>Tools view</div>
 
 <nav class="bottom-bar fixed" aria-label="Primary">
-  <button type="button" aria-pressed="true" aria-controls="bar-home">
+  <a href="#bar-home" aria-current="page">
     <svg class="glyph" aria-hidden="true"><use href="#icon-home"/></svg>
     <span>Home</span>
-  </button>
-  <button type="button" aria-pressed="false" aria-controls="bar-loans">
+  </a>
+  <a href="#bar-loans">
     <svg class="glyph" aria-hidden="true"><use href="#icon-calendar"/></svg>
     <span>Loans</span>
-  </button>
-  <button type="button" aria-pressed="false" aria-controls="bar-tools">
+  </a>
+  <a href="#bar-tools">
     <svg class="glyph" aria-hidden="true"><use href="#icon-wrench"/></svg>
     <span>Tools</span>
-  </button>
+  </a>
 </nav>

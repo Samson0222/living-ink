@@ -6,17 +6,17 @@ What changed in each version of Living Ink, newest first. **Change your code** l
 
 **New**
 
-- **Prose & skip link:** centred `.skip-link` for keyboard navigation plus standalone styles for `.prose` lists, `hr`, `kbd`, `blockquote` and `figure`.
-- **Error summary:** add `data-summary` to a form (`fields.js`) to list every problem at the top with `#icon-error` icons, spotlight the target field on click, and remove items live as they are fixed.
-- **Document upload variants:** `data-upload="ticks"` (44-bar segmented meter card) and `data-upload="chip"` (compact single-line chip with 2px bottom progress sweep) in `upload.js`.
-- **Autocomplete combobox:** `input.input[list][data-control]` in `controls.js` with match-highlighted suggestions and custom entry.
-- **Quick feedback:** `.helpful` Yes/No thumb buttons with optional follow-up note in `rating.js`.
-- **Navigation additions:** `.filter.icons` view switcher and `.bottom-bar` mobile navigation bar.
-- **Data additions:** table `tfoot` totals, expandable `tr[data-sub]` + `tr.sub-row` rows (`tables.js`), multi-column `dl.record.cols`, stacked column charts (`data-chart="stacked"`), inline sparklines (`.spark[data-spark]`), and optional seamless tabbed & colourful code blocks (`.listing-tabs`, `data-colour`, `data-pin`).
-- **Pipeline (`assets/states/pipeline.js`):** interlocking chevrons (`.pipeline`) and dotted checkmark-to-number stepper (`.pipeline.stepper`).
-- **Bubble chat (`assets/people/bubbles.js`):** human-to-human messaging with typing dots.
-- **Agent card (`assets/ai/agentcard.js`):** autonomous coding agent card with 2px hairline progress bar, equalizer, split checklist + morphing tool preview, and telemetry footer.
-- **Website sections:** dismissible `.announcement` bar, `.pricing` tier cards with billing toggle, and `.testimonials` editorial quote cards.
+- **Prose and skip link:** a centred `.skip-link` to jump past navigation, plus quiet reading styles inside `.prose` for lists, rules, keys, quotes and figures.
+- **Error summary:** add `data-summary` to a form (`fields.js`) to list every problem at the top, jump straight to each field on click, and clear items as they are fixed.
+- **Compact file upload:** `data-upload="compact"` in `upload.js` keeps the same ink-filling file tile in a tighter single-line row.
+- **Failed steps:** `data-failed` on `nav.steps` (`steps.js`) stops the knotted ink line at a stage that failed.
+- **Autocomplete:** `input.input[list][data-control]` in `controls.js` filters suggestions as you type and lets people enter their own value.
+- **Quick feedback:** `.helpful` asks a fast yes or no at the end of a guide or answer, with an optional note when someone presses No (`rating.js`).
+- **Navigation additions:** `.filter.icons` for switching views by icon, and `.bottom-bar` for primary links on a phone with flowing ink and working Back history.
+- **Data additions:** table `tfoot` totals, expandable `tr[data-sub]` + `tr.sub-row` details (`tables.js`), multi-column `dl.record.cols`, stacked column charts (`data-chart="stacked"`), inline sparklines drawn in ink (`.spark[data-spark]`), and tabbed code blocks with keyboard- and mouse-pinnable lines (`.listing-tabs`, `data-pin`).
+- **Bubble chat (`assets/people/bubbles.js`):** direct messages between people, with a pen that scribbles while someone is writing.
+- **Agent card (`assets/ai/agentcard.js`):** a compact card for an agent run built on Agent steps, with tool inspection and pause.
+- **Website sections:** dismissible `.announcement` bar, `.pricing` tiers that align across the row, and `.testimonials` with a featured quote.
 
 ## 0.1.3
 

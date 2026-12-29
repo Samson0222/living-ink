@@ -43,11 +43,3 @@ for (const button of document.querySelectorAll("[data-job]")) {
     timer = setTimeout(step, 300);
   });
 }
-
-// Pipeline: advance or reset stages
-for (const btn of document.querySelectorAll("[data-pipe-advance]")) {
-  btn.addEventListener("click", () => document.getElementById(btn.dataset.pipeAdvance)?.advance());
-}
-for (const btn of document.querySelectorAll("[data-pipe-reset]")) {
-  btn.addEventListener("click", () => document.getElementById(btn.dataset.pipeReset)?.reset(1));
-}
