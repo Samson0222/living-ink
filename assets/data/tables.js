@@ -570,7 +570,7 @@
     row.toggleAttribute("data-open", startOpen);
     sub.hidden = !startOpen;
     sub.id ||= `sub-row-${++subIds}`;
-    const cell = row.querySelector("th, td");
+    const cell = row.querySelector('th[scope="row"]') ?? row.querySelector("th, td"); // beside the name, not beside a tick box
     if (!cell) return;
     const btn = document.createElement("button");
     btn.type = "button";
@@ -579,26 +579,27 @@
     btn.setAttribute("aria-controls", sub.id);
     btn.setAttribute("aria-label", `Toggle details for ${cell.textContent.trim()}`);
     btn.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-chevron-right"/></svg>';
-    let anim = null;
+    // The room it takes grows and shrinks from where it is, so a second press half way does not jump
+    const inner = sub.querySelector(".sub-detail"), under = inner?.parentElement;
+    const shut = [{ height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }, { paddingBottom: "0px" }];
+    const now = () => { const one = getComputedStyle(inner); return [{ height: `${inner.getBoundingClientRect().height}px`, paddingTop: one.paddingTop, paddingBottom: one.paddingBottom, opacity: one.opacity }, { paddingBottom: getComputedStyle(under).paddingBottom }]; };
+    let moves = [];
     btn.addEventListener("click", () => {
       const opening = !row.hasAttribute("data-open");
-      const wrap = sub.querySelector(".sub-detail") || sub.firstElementChild;
-      anim?.cancel();
       row.toggleAttribute("data-open", opening);
       btn.setAttribute("aria-expanded", String(opening));
-      if (!wrap || calm.matches) { sub.hidden = !opening; return; }
-      if (opening) {
-        sub.hidden = false;
-        const h = wrap.scrollHeight;
-        wrap.style.overflow = "hidden";
-        anim = wrap.animate([{ height: "0px", opacity: 0 }, { height: `${h}px`, opacity: 1 }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-        anim.finished.then(() => { wrap.style.overflow = ""; anim = null; }, () => { wrap.style.overflow = ""; });
-      } else {
-        const h = wrap.offsetHeight;
-        wrap.style.overflow = "hidden";
-        anim = wrap.animate([{ height: `${h}px`, opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 200, easing: "ease-in" });
-        anim.finished.then(() => { sub.hidden = true; wrap.style.overflow = ""; anim = null; }, () => { wrap.style.overflow = ""; });
-      }
+      if (!inner || calm.matches) { sub.hidden = !opening; return; }
+      const from = sub.hidden ? shut : now();
+      for (const one of moves) one.cancel();
+      sub.hidden = false;
+      const to = opening ? now() : shut, timing = opening ? { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" } : { duration: 200, easing: "ease-in" };
+      inner.style.overflow = "clip";
+      const own = moves = [inner, under].map((one, i) => one.animate([from[i], to[i]], timing));
+      own[0].finished.then(() => {
+        if (moves !== own) return;
+        inner.style.overflow = "";
+        if (!row.hasAttribute("data-open")) sub.hidden = true;
+      }, () => {});
     });
     cell.prepend(btn);
   }

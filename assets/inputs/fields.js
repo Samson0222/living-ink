@@ -122,7 +122,7 @@
           void field.offsetWidth;
           field.dataset.jumped = "";
           setTimeout(() => { delete field.dataset.jumped; }, 950);
-          field.scrollIntoView({ behavior: "smooth", block: "center" });
+          field.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "center" });
         }
         input.focus({ preventScroll: true });
       });
@@ -138,7 +138,7 @@
       ], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }).finished.then(() => { box.style.overflow = ""; }, () => { box.style.overflow = ""; });
     }
     if (focusBox) {
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      box.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" });
       box.focus({ preventScroll: true });
     }
   }
@@ -230,7 +230,7 @@
     // Our dropdowns and pickers hide the real input, so look for a hidden parent, not a hidden input. A date or time that
     // cannot be read stops the form too, also without data-error
     const wrong = [...event.target.querySelectorAll("[data-error], .picker .error:not([hidden])")].filter((part) => !part.parentElement.closest("[hidden]") && (!part.matches("[data-error]") || !check(part)));
-    if (!wrong.length) { event.target.querySelector(":scope > .form-errors")?.remove(); return; }
+    if (!wrong.length) return removeSummary(event.target.querySelector(":scope > .form-errors:not([data-closing])"));
     event.preventDefault();
     event.stopPropagation();
     if (event.target.matches("[data-summary]")) {
@@ -243,7 +243,7 @@
   // An emptied form starts again without old messages
   document.addEventListener("reset", ({ target }) => setTimeout(() => {
     target.querySelectorAll("textarea.input").forEach(fit);
-    target.querySelector(":scope > .form-errors")?.remove();
+    removeSummary(target.querySelector(":scope > .form-errors:not([data-closing])"));
     for (const input of target.querySelectorAll("[data-error]")) { delete input.dataset.touched; showError(input, ""); }
     target.querySelectorAll(":is(textarea, input)[data-limit]").forEach(counter);
     target.querySelectorAll("[data-all]").forEach(syncAll);
@@ -308,7 +308,7 @@
     for (const one of form.elements) if (one.type === "hidden" && values[one.name] !== undefined && !one.closest(".tags")) one.value = text(values[one.name]);
     for (const [list] of all) tell(list);
     if (keep) return;
-    form.querySelector(":scope > .form-errors")?.remove();
+    removeSummary(form.querySelector(":scope > .form-errors:not([data-closing])"));
     for (const input of form.querySelectorAll("[data-error], [aria-invalid]")) if (input.closest(".field")) { delete input.dataset.touched; showError(input, ""); }
     form.querySelectorAll(":is(textarea, input)[data-limit]").forEach(counter);
     form.querySelectorAll("textarea.input").forEach(fit);

@@ -3315,6 +3315,7 @@ test("quick feedback: No opens follow-up and submits", async (page) => {
   await page.fill("#helpful-why", "Add belt size");
   await page.locator('#helpful [data-followup] button[type=submit]').click();
   await page.locator("#helpful .helpful-thanks").waitFor({ state: "visible" });
+  same(await page.evaluate(() => document.activeElement.matches(".helpful-thanks")), true, "the thanks has the focus, as the button is gone");
 }, { page: "selection" });
 test("table expandable sub-row toggles", async (page) => {
   await see(page, "#table tr[data-sub]");
@@ -3366,6 +3367,12 @@ test("bottom bar: links switch views and work with browser Back", async (page) =
   await page.goBack();
   await until(page, "Back restores bar-home", () => !document.querySelector("#bar-home").hidden);
   same(await page.locator('#bottom-bar .bottom-bar a[href="#bar-home"]').getAttribute("aria-current"), "page");
+  same(await page.evaluate(() => {
+    const link = document.querySelector('#bottom-bar a[href="#bar-tools"]');
+    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
+    return link.getAttribute("aria-current");
+  }), null, "a link opened in another tab");
 }, { page: "navigation" });
 test("code block tabs, keyboard line pinning, and copy label sync", async (page) => {
   await see(page, ".listing-tabs");
@@ -3408,6 +3415,155 @@ test("agent card: switches tools, pauses and advances via code", async (page) =>
   await page.locator("#agent-card-next").click();
   same(await page.locator('#coding-agent-card .agent-step[data-state="done"]').count(), 3);
 }, { page: "ai" });
+test("agent card: what is open stays open while the run goes on, and a failed step says so", async (page) => {
+  const got = await page.evaluate(() => {
+    const card = document.createElement("section");
+    card.className = "agent-card";
+    document.querySelector("main").prepend(card);
+    inkAgentCard(card, { task: "Count the shelf", step: 1, steps: [{ label: "One", detail: "inside" }, { label: "Two" }, { label: "Three" }], tools: [{ id: "a", name: "A" }, { id: "b", name: "B" }] });
+    const states = () => [...card.querySelectorAll(".agent-step")].map((one) => one.dataset.state).join(" "), phase = () => card.querySelector(".agent-card-phase").textContent;
+    const more = card.querySelector(".agent-more"), pause = card.querySelector(".agent-card-foot button"), seen = {};
+    more.click();
+    more.focus();
+    card.setMeta("5k tokens");
+    card.querySelectorAll(".filter button")[1].click();
+    pause.click();
+    seen.paused = [phase(), states(), card.querySelector(".agent-sum").hidden];
+    card.fail("The scale did not answer");
+    seen.failed = [phase(), states(), pause.disabled];
+    card.advance();
+    seen.kept = [more.isConnected, more.getAttribute("aria-expanded"), document.activeElement === more];
+    card.advance();
+    card.advance();
+    seen.end = [phase(), states()];
+    card.goTo(1);
+    seen.again = [phase(), states()];
+    return seen;
+  });
+  same(got, { paused: ["Paused", "done running queued", true], failed: ["Did not work", "done failed queued", true], kept: [true, "true", true], end: ["1 did not work", "done failed done"], again: ["1 of 3", "done running queued"] });
+}, { page: "ai" });
+test("upload: a compact list has room for what went wrong", async (page) => {
+  await see(page, '.drop[data-upload="compact"]');
+  await page.evaluate(() => {
+    const input = document.querySelector("#docs-compact"), file = (name, size) => new File([new Uint8Array(size)], name, { type: "application/pdf" });
+    input.send = async () => { throw new Error("The connection dropped. Check your network and try again."); };
+    input.add([file("workshop-safety-guide.pdf", 22e6), file("belt-manual.pdf", 4e5)]);
+  });
+  await page.locator('.drop[data-upload="compact"] ~ .files [data-again]').waitFor();
+  await page.waitForTimeout(400);
+  same(await page.evaluate(() => [...document.querySelectorAll('.drop[data-upload="compact"] ~ .files li')].map((one) => {
+    const right = one.closest(".panel").getBoundingClientRect().right, box = (part) => one.querySelector(part).getBoundingClientRect();
+    return box(".file-name").width > 60 && box(".file-note").right < right && box(".file-tools").right < right;
+  })), [true, true], "names, words and buttons in sight");
+  same(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "fits the phone");
+}, { page: "inputs", ...phone });
+test("autocomplete: nothing is chosen that people did not choose", async (page) => {
+  await page.evaluate(() => {
+    const form = document.createElement("form");
+    form.id = "combo-form";
+    form.innerHTML = '<div class="field"><label for="combo-one">Maker</label><input class="input" id="combo-one" name="maker" list="combo-list" data-control><datalist id="combo-list"><option value="Makita"></option><option value="Bosch"></option></datalist></div><button class="button">Save</button>';
+    form.addEventListener("submit", (event) => { event.preventDefault(); form.dataset.sent = Number(form.dataset.sent ?? 0) + 1; });
+    document.querySelector("main").prepend(form);
+    enhanceControls(form);
+  });
+  const input = page.locator("#combo-one"), sent = () => page.locator("#combo-form").getAttribute("data-sent"), open = () => input.getAttribute("aria-expanded");
+  await input.focus();
+  same(await open(), "true");
+  await input.press("Enter");
+  same([await input.inputValue(), await sent()], ["", "1"], "Enter in an empty field sends the form");
+  await page.keyboard.type("Bo");
+  await input.evaluate((one) => one.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, isComposing: true })));
+  same(await input.inputValue(), "Bo", "Enter that chooses a Chinese word");
+  await input.press("Escape");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  same(await input.inputValue(), "Bosch");
+  await page.locator("#combo-form button").focus();
+  await page.evaluate(() => fillForm(document.querySelector("#combo-form"), { maker: "Makita" }));
+  same([await input.inputValue(), await open()], ["Makita", "false"], "filled in by code");
+}, { page: "selection" });
+test("bubble chat: long links, older messages and somebody still writing", async (page) => {
+  await see(page, "#desk-bubbles");
+  same(await page.evaluate(() => {
+    const box = document.querySelector("#desk-bubbles"), log = box.querySelector(".bubbles-log");
+    box.typing(true, { name: "Farid", initials: "FH" });
+    box.add({ text: `loans/${"a".repeat(110)}`, mine: true });
+    const seen = { fits: log.scrollWidth <= log.clientWidth, writing: Boolean(log.lastElementChild.dataset.typing === "") };
+    for (let i = 0; i < 20; i++) box.add({ text: `Message ${i}`, name: "Farid" });
+    log.scrollTop = 0;
+    box.add({ text: "One more", name: "Farid" });
+    seen.place = log.scrollTop;
+    box.add({ text: "Mine", mine: true });
+    seen.mine = log.scrollTop > 0;
+    return seen;
+  }), { fits: true, writing: true, place: 0, mine: true });
+}, { page: "people", ...phone });
+test("code block: one stop for the Tab key, words can be selected, and a difference copies without its signs", async (page) => {
+  await see(page, ".listing-tabs");
+  const lines = page.locator(".listing-tabs figure:not([hidden]) .line");
+  same(await lines.evaluateAll((all) => all.filter((one) => one.tabIndex === 0).length), 1);
+  await lines.first().focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  same(await lines.nth(2).getAttribute("aria-pressed"), "true");
+  const at = await lines.nth(3).boundingBox();
+  await page.mouse.move(at.x + 40, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 160, at.y + at.height / 2, { steps: 6 });
+  await page.mouse.up();
+  same([await page.evaluate(() => getSelection().toString().length > 3), await lines.nth(3).getAttribute("aria-pressed")], [true, "false"], "dragging selects");
+  same(await page.evaluate(() => {
+    const box = document.createElement("figure");
+    box.className = "listing";
+    Object.assign(box.dataset, { lang: "diff", pin: "" });
+    box.innerHTML = "<pre><code> same\n-old\n+new</code></pre>";
+    document.querySelector("main").prepend(box);
+    inkCode(box);
+    getSelection().removeAllRanges();
+    box.querySelectorAll(".line")[2].click();
+    return box.getCode();
+  }), "new");
+}, { page: "data" });
+test("table details: a second press half way does not jump, and the button suits a finger", async (page) => {
+  await see(page, "#table tr[data-sub]");
+  const got = await page.evaluate(async () => {
+    const button = document.querySelectorAll("#table .row-toggle")[1], table = button.closest("table"), wait = (time) => new Promise((done) => setTimeout(done, time));
+    const shut = table.offsetHeight;
+    button.click();
+    const first = table.offsetHeight - shut;
+    await wait(500);
+    const open = table.offsetHeight;
+    button.click();
+    const moves = document.getAnimations().filter((one) => one.effect.target.closest?.("#table"));
+    for (const one of moves) { one.pause(); one.currentTime = 150; }
+    const half = table.offsetHeight;
+    button.click();
+    const jump = Math.abs(table.offsetHeight - half);
+    await wait(500);
+    return { small: first < 8, half: half < open && half > shut, jump: jump < 4, open: table.offsetHeight === open };
+  });
+  same(got, { small: true, half: true, jump: true, open: true });
+}, { page: "data" });
+test("error summary: closes smoothly on reset, and jumps without moving when people ask for less motion", async (page) => {
+  await see(page, "#error-summary");
+  await page.locator("#summary-form button[type=submit]").click();
+  await page.locator("#summary-form .form-errors a").first().waitFor();
+  await page.locator("#summary-form button[type=reset]").click();
+  await page.locator("#summary-form .form-errors[data-closing]").waitFor({ state: "attached" });
+  await until(page, "the summary is gone", () => !document.querySelector("#summary-form .form-errors"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await until(page, "the form is set up", () => window.formSummary && document.querySelector("#summary-form"));
+  same(await page.evaluate(() => {
+    const ways = [], real = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (how) { ways.push(how?.behavior); return real.call(this, how); };
+    document.querySelector("#summary-form").requestSubmit();
+    document.querySelector("#summary-form .form-errors a").click();
+    Element.prototype.scrollIntoView = real;
+    return ways;
+  }), ["auto", "auto"]);
+}, { page: "inputs" });
 test("website pricing toggle and dismissible announcement", async (page) => {
   await see(page, "#pricing");
   await page.locator('#billing-toggle [data-period="year"]').click();

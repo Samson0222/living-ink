@@ -16,11 +16,14 @@
     const form = box.querySelector(".bubbles-form");
     if (!log) return;
 
+    // Someone reading older messages keeps their place
+    const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 48;
     const scrollBottom = () => { log.scrollTop = log.scrollHeight; };
 
     box.typing = (on, { initials = "..", name = "" } = {}) => {
       log.querySelector(".bubble-row[data-typing]")?.remove();
       if (!on) return;
+      const follow = atEnd();
       const label = name ? `${name} is writing` : "Writing";
       const row = document.createElement("div");
       row.className = "bubble-row";
@@ -45,11 +48,12 @@
       row.append(avatar, body);
       log.append(row);
       window.pen?.wait(msg);
-      scrollBottom();
+      if (follow) scrollBottom();
     };
 
     box.add = ({ text, mine = false, name = "", initials = "", time = now() }) => {
-      box.typing(false);
+      const follow = mine || atEnd();
+      if (!mine) box.typing(false); // your own message does not stop them writing
       const row = document.createElement("div");
       row.className = "bubble-row";
       if (mine) row.dataset.mine = "";
@@ -71,8 +75,9 @@
       msg.textContent = text;
       body.append(meta, msg);
       row.append(body);
-      log.append(row);
-      scrollBottom();
+      const writing = log.querySelector(".bubble-row[data-typing]");
+      if (writing) writing.before(row); else log.append(row);
+      if (follow) scrollBottom();
       return row;
     };
 

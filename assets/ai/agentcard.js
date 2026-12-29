@@ -3,7 +3,12 @@
 //     <script type="application/json">{ "name": "Coding agent", "task": "Ship dark mode toggle", "workspace": "Living Ink", "meta": "4.3k tokens · 0:06", "step": 2, "steps": [...], "tools": [...] }</script>
 //   </section>
 // Or call inkAgentCard(el, config) programmatically.
-// Helpers on the card: card.advance(), card.selectTool(idOrIndex), card.setMeta(text).
+// "step" is the one it is on, counted from 0. Without it, the card goes on after the last step that has a "state", "done" or "failed".
+//   card.advance()          ends this step and starts the next one
+//   card.fail("Why")        this step did not work, and the run stands still there. advance() goes on without it
+//   card.goTo(index)        starts again from a step, also one further back
+//   card.selectTool(id)     card.setMeta("5.1k tokens · 0:09")
+// Pause only tells you: the card fires "agentpause" with detail.paused, and your code holds the run.
 (() => {
   const make = (tag, className = "", text = "") => {
     const one = document.createElement(tag);
@@ -13,6 +18,7 @@
   };
 
   function build(card, config) {
+    const known = (config.steps ?? []).findLastIndex((one) => one.state);
     const state = {
       name: config.name || "Coding agent",
       task: config.task || config.title || "Agent task",
@@ -20,7 +26,7 @@
       meta: config.meta || "",
       steps: (config.steps || []).map((s) => ({ ...s })),
       tools: (config.tools || []).map((t) => ({ ...t })),
-      step: typeof config.step === "number" ? config.step : (config.steps || []).filter((s) => s.state === "done").length,
+      step: config.step ?? (config.steps?.[known]?.state === "failed" ? known : known + 1),
       overrideTool: null,
       paused: Boolean(config.paused),
     };
@@ -80,102 +86,104 @@
       }
     }
 
-    function renderSteps(allDone) {
-      if (!window.inkAgent) return;
-      const run = window.inkAgent(stepsHost);
-      const count = state.steps.length;
-      if (allDone) {
-        run.show(state.steps.map((s) => ({
-          title: s.label,
-          note: s.note || "",
-          state: "done",
-          detail: s.detail,
-        })), { open: true });
-        return;
-      }
-      state.steps.forEach((s, i) => {
-        if (i < state.step) {
-          const api = run.step(s.label);
-          if (s.detail) api.detail(s.detail);
-          api.done(s.note || "");
-        } else if (i === state.step) {
-          const api = run.step(s.label);
-          if (s.detail) api.detail(s.detail);
-          if (state.paused) run.stop();
-        }
-      });
-      // Remaining queued steps are listed quietly below the running step
+    // The steps stay on the page while the run goes on, so an open detail stays open and nobody loses their place. Only
+    // going back draws them again
+    let run = null, live = [];
+    function queue() {
       const ol = stepsHost.querySelector("ol");
-      for (let i = state.step + 1; i < count; i++) {
+      ol.querySelectorAll(':scope > [data-state="queued"]').forEach((one) => one.remove());
+      for (const { label } of state.steps.slice(live.length)) {
         const li = make("li", "agent-step");
         li.dataset.state = "queued";
         li.innerHTML = '<svg class="agent-line" viewBox="0 0 12 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0L6 100"/></svg><i class="agent-dot" aria-hidden="true"></i>';
-        const body = make("div", "agent-body");
-        const rowHead = make("div", "agent-head");
-        rowHead.append(make("span", "agent-name", state.steps[i].label));
+        const body = make("div", "agent-body"), rowHead = make("div", "agent-head");
+        rowHead.append(make("span", "agent-name", label));
         body.append(rowHead);
         li.append(body);
-        ol?.append(li);
+        ol.append(li);
       }
     }
-
-    function render() {
-      const total = state.steps.length;
-      const done = Math.min(state.step, total);
-      const allDone = total > 0 && done >= total;
-      const cur = state.steps[Math.min(state.step, Math.max(0, total - 1))] || {};
-      const activeId = state.overrideTool || cur.tool || state.tools[0]?.id;
-      const tool = state.tools.find((t) => t.id === activeId) || state.tools[0];
-
-      card.toggleAttribute("data-paused", state.paused);
-      card.toggleAttribute("data-done", allDone);
-
-      taskEl.textContent = state.task;
-      subEl.textContent = [state.name, state.workspace].filter(Boolean).join(" · ");
-      phaseEl.textContent = allDone ? "Done" : state.paused ? "Paused" : `${done} of ${total}`;
-      metaEl.textContent = state.meta;
-      pauseBtn.textContent = state.paused ? "Resume" : "Pause";
-      pauseBtn.disabled = allDone;
-
-      renderSteps(allDone);
-
-      if (state.tools.length) {
-        const existing = [...filterEl.querySelectorAll(":scope > button")];
-        if (existing.length !== state.tools.length) {
-          filterEl.replaceChildren(...state.tools.map((t) => {
-            const btn = make("button", "", t.name);
-            btn.type = "button";
-            btn.dataset.tool = t.id;
-            btn.setAttribute("aria-pressed", String(t.id === tool?.id));
-            btn.addEventListener("click", () => { state.overrideTool = t.id; render(); });
-            return btn;
-          }));
-        } else {
-          for (const btn of existing) btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool?.id));
+    function drawSteps() {
+      if (!window.inkAgent) return;
+      if (!run || live.length > state.step + 1) { run = window.inkAgent(stepsHost); live = []; }
+      stepsHost.querySelectorAll('[data-state="queued"]').forEach((one) => one.remove());
+      state.steps.slice(0, state.step + 1).forEach((one, i) => {
+        if (!live[i]) {
+          live[i] = run.step(one.label);
+          if (one.detail) live[i].detail(one.detail);
         }
-        renderPreview(tool);
-      }
+        if (one.state === "failed") live[i].failed(one.note || "");
+        else if (i < state.step) live[i].done(one.note || "");
+      });
+      queue();
     }
+
+    function drawTools() {
+      if (!state.tools.length) return;
+      const cur = state.steps[Math.min(state.step, state.steps.length - 1)];
+      const tool = state.tools.find((t) => t.id === (state.overrideTool ?? cur?.tool)) ?? state.tools[0];
+      if (!filterEl.children.length) {
+        filterEl.append(...state.tools.map((t) => {
+          const btn = make("button", "", t.name);
+          btn.type = "button";
+          btn.dataset.tool = t.id;
+          btn.addEventListener("click", () => { state.overrideTool = t.id; drawTools(); });
+          return btn;
+        }));
+      }
+      for (const btn of filterEl.querySelectorAll(":scope > button")) btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool.id));
+      renderPreview(tool);
+    }
+
+    function drawHead() {
+      const total = state.steps.length, over = total > 0 && state.step >= total;
+      const stuck = state.steps[state.step]?.state === "failed", wrong = state.steps.filter((one) => one.state === "failed").length;
+      card.toggleAttribute("data-paused", state.paused);
+      card.toggleAttribute("data-done", over);
+      card.toggleAttribute("data-failed", stuck || (over && wrong > 0));
+      phaseEl.textContent = stuck ? "Did not work" : over ? (wrong ? `${wrong} did not work` : "Done") : state.paused ? "Paused" : `${state.step} of ${total}`;
+      pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+      pauseBtn.disabled = over || stuck;
+    }
+    function draw() { drawSteps(); drawHead(); drawTools(); }
 
     pauseBtn.addEventListener("click", () => {
       state.paused = !state.paused;
-      render();
+      drawHead();
       card.dispatchEvent(new CustomEvent("agentpause", { bubbles: true, detail: { paused: state.paused } }));
     });
 
     card.advance = () => {
+      if (state.step >= state.steps.length) return;
       state.overrideTool = null;
       state.paused = false;
-      state.step = (state.step + 1) % (state.steps.length + 1);
-      render();
+      state.step += 1;
+      draw();
+    };
+    card.fail = (note) => {
+      const one = state.steps[state.step];
+      if (!one) return;
+      Object.assign(one, { state: "failed" }, note && { note });
+      state.paused = false;
+      draw();
+    };
+    card.goTo = (index) => {
+      state.step = Math.max(0, Math.min(state.steps.length, index));
+      for (const one of state.steps.slice(state.step)) delete one.state;
+      state.overrideTool = null;
+      state.paused = false;
+      run = null;
+      draw();
     };
     card.selectTool = (idOrIndex) => {
       const t = typeof idOrIndex === "number" ? state.tools[idOrIndex] : state.tools.find((x) => x.id === idOrIndex);
-      if (t) { state.overrideTool = t.id; render(); }
+      if (t) { state.overrideTool = t.id; drawTools(); }
     };
-    card.setMeta = (text) => { state.meta = text; render(); };
+    card.setMeta = (text) => { metaEl.textContent = text; };
 
-    render();
+    subEl.textContent = [state.name, state.workspace].filter(Boolean).join(" · ");
+    metaEl.textContent = state.meta;
+    draw();
     return card;
   }
 

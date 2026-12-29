@@ -114,6 +114,7 @@
 
   document.addEventListener("click", (event) => {
     const barItem = event.target.closest?.(".bottom-bar > :is(a, button)");
+    if (barItem?.matches("a") && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return; // opens elsewhere, and this page stays
     if (barItem && !barItem.disabled) {
       const bar = barItem.parentElement;
       syncBar(bar, barItem);

@@ -64,7 +64,9 @@ document.querySelector("#agent-play").addEventListener("click", async ({ current
   button.disabled = false;
 });
 document.querySelector("#agent-card-next")?.addEventListener("click", () => {
-  document.querySelector("#coding-agent-card")?.advance();
+  const card = document.querySelector("#coding-agent-card");
+  if (card.hasAttribute("data-done")) card.goTo(0);
+  else card.advance();
 });
 
 // Voice: the browser itself stands in for a model. It hears words where it can (not in Firefox), and reads the answer aloud

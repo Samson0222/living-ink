@@ -3665,6 +3665,7 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
 .files.compact .file-name { grid-column: 2; grid-row: 1; align-self: center; font-size: var(--text-s); }
 .files.compact .file-note { grid-column: 3; grid-row: 1; align-self: center; white-space: nowrap; }
 .files.compact .file-tools { grid-column: 4; grid-row: 1; }
+.files.compact [data-state="wrong"] .file-note { grid-column: 2 / -1; grid-row: 2; white-space: normal; } /* what went wrong needs room to be read */
 
 /* Autocomplete combobox (controls.js) */
 .combo { position: relative; }
@@ -3677,7 +3678,7 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
 .helpful-actions { display: inline-flex; gap: var(--space-2); }
 .helpful-actions button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .helpful-note { flex-basis: 100%; display: grid; gap: var(--space-2); max-width: 26rem; margin-top: var(--space-1); }
-.helpful-thanks { color: var(--ok); font-weight: var(--weight-medium); display: inline-flex; align-items: center; gap: var(--space-1-5); }
+.helpful-thanks { outline: 2px solid transparent; color: var(--ok); font-weight: var(--weight-medium); display: inline-flex; align-items: center; gap: var(--space-1-5); }
 
 /* Icon view switcher & mobile bottom bar (tabs.js, flow.js) */
 .filter.icons button { min-width: var(--control); padding-inline: var(--space-2); }
@@ -3706,6 +3707,9 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
   border: 1px solid var(--line); border-radius: 5px; background: var(--ground); color: var(--ink-2);
   vertical-align: -0.25em; cursor: var(--cursor-pointer, pointer); transition: color var(--fast), border-color var(--fast), background-color var(--fast), rotate var(--draw);
 }
+.table :is(th, td):has(> .row-toggle) { padding-left: calc(var(--space-4) + 1.5rem + var(--space-2)); text-indent: calc(-1.5rem - var(--space-2)); } /* a long name goes on beside the button, not under it */
+.table .row-toggle { position: relative; text-indent: 0; }
+@media (pointer: coarse) { .table .row-toggle::before { content: ""; position: absolute; inset: -10px; } }
 .table .row-toggle:hover { border-color: var(--accent); color: var(--ink); }
 .table .row-toggle[aria-expanded="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); rotate: 90deg; }
 .table tbody tr[data-sub][data-open] > * { border-bottom-color: transparent; }
@@ -3771,7 +3775,7 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
 
 /* Bubble chat (bubbles.js): pale fill for your messages, paper for theirs, 8px corners, scribbling pen while writing */
 .bubbles { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ground); overflow: hidden; max-width: 38rem; }
-.bubbles-log { display: grid; align-content: start; gap: var(--space-2-5); padding: var(--space-4); max-height: 22rem; overflow-y: auto; }
+.bubbles-log { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-2-5); padding: var(--space-4); max-height: 22rem; overflow-y: auto; }
 .bubble-row { display: flex; align-items: flex-end; gap: var(--space-2); max-width: 84%; }
 .bubble-row[data-mine] { justify-self: end; flex-direction: row-reverse; }
 .bubble-body { display: grid; gap: 2px; min-width: 0; }
@@ -3781,7 +3785,7 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
 .bubble-msg {
   padding: var(--space-2) var(--space-3); border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--ground); color: var(--ink);
-  font-size: var(--text-control); line-height: 1.45;
+  font-size: var(--text-control); line-height: 1.45; overflow-wrap: anywhere;
 }
 .bubble-row[data-mine] .bubble-msg {
   border-color: transparent; background: var(--accent-soft); color: var(--ink);
@@ -3798,6 +3802,8 @@ a:not(.button):focus-visible { outline: 2px solid transparent; background: var(-
 .agent-card-title h4 { margin: 0; font-size: var(--text-m); font-weight: var(--weight-strong); line-height: 1.35; }
 .agent-card-sub { margin: 0; font-size: var(--text-s); }
 .agent-card-phase { flex: none; font-size: var(--text-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agent-card[data-failed] .agent-card-phase { color: var(--danger); font-weight: var(--weight-medium); }
+.agent-card[data-paused] .agent-step[data-state="running"] .agent-dot > b { inset: -1px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--ground); animation: none; }
 .agent-card .agent-step[data-state="queued"] .agent-name { color: var(--ink-2); }
 .agent-card .agent-step[data-state="queued"] .agent-line path { stroke: var(--line); }
 .agent-card .agent-step[data-state="queued"] .agent-dot { border-radius: 50%; background: var(--ground); border: 1.5px solid var(--line-strong); }

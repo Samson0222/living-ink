@@ -119,9 +119,12 @@
       return one;
     })();
     function finish(value, note = "") {
+      const held = follow?.contains(document.activeElement);
       if (follow) follow.hidden = true;
-      status.innerHTML = `<svg class="glyph" aria-hidden="true"><use href="#icon-check"/></svg><span>${box.dataset.thanks || "Thanks for your feedback."}</span>`;
       status.hidden = false;
+      status.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-check"/></svg><span></span>';
+      status.lastElementChild.textContent = box.dataset.thanks || "Thanks for your feedback.";
+      if (held) { status.tabIndex = -1; status.focus({ preventScroll: true }); } // the button they pressed is gone
       box.dispatchEvent(new CustomEvent("helpful", { bubbles: true, detail: { value, note } }));
     }
     for (const btn of buttons) {

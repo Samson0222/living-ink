@@ -15,7 +15,7 @@ What changed in each version of Living Ink, newest first. **Change your code** l
 - **Navigation additions:** `.filter.icons` for switching views by icon, and `.bottom-bar` for primary links on a phone with flowing ink and working Back history.
 - **Data additions:** table `tfoot` totals, expandable `tr[data-sub]` + `tr.sub-row` details (`tables.js`), multi-column `dl.record.cols`, stacked column charts (`data-chart="stacked"`), inline sparklines drawn in ink (`.spark[data-spark]`), and tabbed code blocks with keyboard- and mouse-pinnable lines (`.listing-tabs`, `data-pin`).
 - **Bubble chat (`assets/people/bubbles.js`):** direct messages between people, with a pen that scribbles while someone is writing.
-- **Agent card (`assets/ai/agentcard.js`):** a compact card for an agent run built on Agent steps, with tool inspection and pause.
+- **Agent card (`assets/ai/agentcard.js`):** a compact card for an agent run built on Agent steps, with tool inspection and pause. `card.advance()`, `card.fail("Why")` and `card.goTo(index)` move it from your code.
 - **Website sections:** dismissible `.announcement` bar, `.pricing` tiers that align across the row, and `.testimonials` with a featured quote.
 
 ## 0.1.3

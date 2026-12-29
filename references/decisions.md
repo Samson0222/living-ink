@@ -8,6 +8,9 @@ Corrections that apply everywhere, newest first. This is how the system learns t
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-29 | An agent card keeps its steps on the page while the run goes on, and says when a step did not work. Paused, its drop is hollow and still | Drawing them again with each new token count closed what people were reading and lost their place. "Done" above a step that failed is not true |
+| 2026-12-29 | Autocomplete marks the first suggestion only after people type. Enter in an untouched field sends the form | It chose the first maker for people who only passed through the field |
+| 2026-12-29 | In a compact file list, what went wrong takes a second line | The reason and the way to try again matter more than one line for each file. On a phone they were out of sight |
 | 2026-12-28 | Centred `.skip-link` revealed on `:focus-visible`, plus prose styles scoped to `.prose` (`ul`, `ol`, `hr`, `kbd`, `blockquote`, `figure`) | Keyboard users need a direct jump past navigation to `<main>` without shifting layout; scoping prose to `.prose` keeps other components untouched |
 | 2026-12-28 | Form error summary (`form[data-summary]`) opens and closes smoothly, lists every problem without repeating the icon or underlining links at rest, and spotlights the target field on click | One icon on the notice is enough, medium weight makes the list readable without underlines, and growing smoothly avoids pushing the form down in one frame |
 | 2026-12-28 | `.listing-tabs` shares the open-border sheet of `.tabs`, and `data-pin` lets mouse and keyboard users copy chosen lines — all in one ink | Code blocks stay monochrome in three pressures; tabs connect cleanly to their panel and line pinning works without a mouse |

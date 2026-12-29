@@ -2,6 +2,7 @@
 //   <select class="input" data-control>            with <option>s; add data-search or multiple
 //   <input class="input" type="date" data-control>  min and max are respected
 //   <input class="input" type="time" data-control>  step (in seconds) sets the gap between minutes; default 5 minutes
+//   <input class="input" list="makers" data-control>  with a <datalist id="makers">: suggestions while typing, and people's own words too
 // The real control stays in the page, hidden, and keeps the value, so forms and "change" events
 // work as usual. Without JavaScript, people get the browser's own control.
 // enhanceControls(container) sets up those not in the page yet. After setting .value in code,
@@ -901,6 +902,10 @@
     panel.innerHTML = `<ul class="option-list" id="${id}" role="listbox"></ul>`;
     const list = panel.firstElementChild;
     const flow = window.inkFlow?.(list);
+    const labels = [...input.labels];
+    labels.forEach((label, i) => { label.id ||= `${id}-label-${i}`; });
+    if (labels.length) list.setAttribute("aria-labelledby", labels.map((label) => label.id).join(" "));
+    else list.setAttribute("aria-label", input.getAttribute("aria-label") ?? "");
     input.before(wrap);
     wrap.append(input, panel);
 
@@ -947,7 +952,7 @@
         items.push(li);
         nodes.push(li);
       });
-      if (typed && !exact && !("strict" in input.dataset)) {
+      if (typed && !exact) {
         const add = document.createElement("li");
         add.id = `${id}-add`;
         add.className = "combo-add";
@@ -975,7 +980,8 @@
       input.setAttribute("aria-activedescendant", item.id);
     }
 
-    function open() {
+    // Nothing is chosen until people type or use the arrows, so Enter still sends the form
+    function open(first = -1) {
       if (input.disabled || input.readOnly) return;
       render();
       if (!items.length) return;
@@ -983,7 +989,7 @@
         layer.open();
         input.setAttribute("aria-expanded", "true");
       }
-      setActive(items.length ? 0 : -1);
+      setActive(first);
     }
 
     function close() {
@@ -1004,18 +1010,24 @@
       picking = false;
     }
 
-    input.addEventListener("focus", open);
-    input.addEventListener("input", () => { if (picking) return; render(); if (items.length && !layer.isOpen()) open(); else setActive(items.length ? 0 : -1); });
+    input.addEventListener("focus", () => open());
+    input.addEventListener("input", () => {
+      if (picking) return;
+      if (document.activeElement !== input || input.form?.filling) return close(); // filled in by code
+      open(input.value.trim() ? 0 : -1);
+    });
     input.addEventListener("blur", () => close());
     input.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return; // Enter is choosing a Chinese word, not an option
       if (event.key === "ArrowDown") {
         event.preventDefault();
         if (!layer.isOpen()) open();
-        else setActive((active + 1) % items.length);
+        if (items.length) setActive((active + 1) % items.length);
       } else if (event.key === "ArrowUp" && layer.isOpen()) {
         event.preventDefault();
-        setActive((active - 1 + items.length) % items.length);
-      } else if (event.key === "Enter" && layer.isOpen() && active >= 0) {
+        setActive(active < 1 ? items.length - 1 : active - 1);
+      } else if (event.key === "Enter" && layer.isOpen()) {
+        if (active < 0) return close();
         event.preventDefault();
         pick(active);
       } else if (event.key === "Escape" && layer.isOpen()) {

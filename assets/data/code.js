@@ -82,10 +82,11 @@
     button.className = "button secondary icon";
     button.setAttribute("aria-label", "Copy the code");
     button.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#icon-copy"/></svg>';
+    const plain = (one) => (lang === "diff" ? one.replace(/^[-+ ]/, "") : one); // the sign of a difference is not code
     const textOf = () => {
       const pinned = [...code.querySelectorAll(".line[data-pinned]")];
-      if (pinned.length) return pinned.map((one) => one.textContent).join("\n");
-      return lang === "diff" ? code.textContent.split("\n").filter((one) => !one.startsWith("-")).map((one) => one.replace(/^[+ ]/, "")).join("\n") : code.textContent;
+      if (pinned.length) return pinned.map((one) => plain(one.textContent)).join("\n");
+      return lang === "diff" ? code.textContent.split("\n").filter((one) => !one.startsWith("-")).map(plain).join("\n") : code.textContent;
     };
     box.getCode = textOf;
     box.pinnedCount = () => code.querySelectorAll(".line[data-pinned]").length;
@@ -100,21 +101,28 @@
         button.setAttribute("aria-label", label);
         box.dispatchEvent(new CustomEvent("pinchange", { bubbles: true, detail: { count: n } }));
       };
-      for (const line of code.querySelectorAll(".line")) {
-        line.tabIndex = 0;
+      // One stop for the Tab key, and arrows from line to line
+      const all = [...code.querySelectorAll(".line")];
+      const reach = (line) => { for (const one of all) one.tabIndex = one === line ? 0 : -1; };
+      for (const line of all) {
         line.setAttribute("role", "button");
         line.setAttribute("aria-pressed", "false");
+        if (!line.textContent.trim()) line.setAttribute("aria-label", "Empty line");
       }
+      reach(all[0]);
+      code.addEventListener("focusin", (event) => { const line = event.target.closest(".line"); if (line) reach(line); });
       code.addEventListener("click", (event) => {
         const line = event.target.closest(".line");
-        if (line) toggleLine(line);
+        if (line && getSelection().isCollapsed) toggleLine(line); // dragging over words selects them, as in any text
       });
       code.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        const line = event.target.closest(".line");
-        if (!line) return;
+        const at = all.indexOf(event.target.closest(".line"));
+        if (at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+        if (to === undefined && event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        toggleLine(line);
+        if (to === undefined) toggleLine(all[at]);
+        else all[to]?.focus();
       });
     }
     if (title && !box.closest(".listing-tabs")) { const head = document.createElement("figcaption"); head.textContent = title; box.prepend(head); }
